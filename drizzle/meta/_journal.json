@@ -43,6 +43,13 @@
       "when": 1795595462247,
       "tag": "0005_pictogrammes",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795870055783,
+      "tag": "0006_telechargements",
+      "breakpoints": true
     }
   ]
 }

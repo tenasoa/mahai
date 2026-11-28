@@ -146,6 +146,14 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   croisement (génotype déduit des gamètes, « A//a » = chromosomes homologues, « ; » sépare les
   gènes). Repères sur une image (`reperes` du nœud `image`, coordonnées en fraction, bouton
   « Repères ») pour les schémas à annoter.
+- Export PDF filigrané : « Enregistrer en PDF » (`sujets.$slug.tsx`) poste `intent=pdf`
+  (connexion obligatoire) ; l'action crée une ligne `telechargement` avec un code de 8 signes
+  sans 0/O/1/I (`app/lib/telechargement/code.ts`), puis la page lance `window.print()`. À
+  l'impression : filigrane diagonal gris clair sur chaque page, mention en tête et pied de page
+  `@page` (Chrome/Edge) avec prénom, date et code, jamais l'e-mail. Sans code (Ctrl+P), seul un
+  message s'imprime. `/admin/telechargements` retrouve un code (e-mail visible du seul rôle
+  admin). Dissuasif et traçable, pas inviolable : on peut retirer le filigrane en modifiant la
+  page ou le PDF.
 - Polices d'Excalidraw servies depuis `public/excalidraw/fonts` (copiées du paquet, sans la police
   chinoise de 13 Mo) : à recopier lors d'une mise à jour d'Excalidraw.
 

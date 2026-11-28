@@ -31,7 +31,7 @@ export default function Admin() {
         <Link to="/" aria-label="Mah.ai, accueil">
           <Logo />
         </Link>
-        <nav aria-label="Admin" className="flex gap-1">
+        <nav aria-label="Admin" className="flex flex-wrap gap-1">
           <NavLink to="/admin/sujets" className={lien}>
             Sujets
           </NavLink>
@@ -40,6 +40,9 @@ export default function Admin() {
           </NavLink>
           <NavLink to="/admin/images" className={lien}>
             Images
+          </NavLink>
+          <NavLink to="/admin/telechargements" className={lien}>
+            Téléchargements
           </NavLink>
         </nav>
       </header>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Form, Link, useSearchParams } from "react-router";
 
 import type { Route } from "./+types/sujets.$slug";
 import type { MiseEnPage } from "./_app";
@@ -14,6 +14,9 @@ import { ajouterRecent, cleExamen, EVENEMENT_RECENTS } from "~/lib/recents";
 import { totalPoints } from "~/lib/document/nettoyer";
 import { planDocument, pts, type EntreePlan } from "~/lib/document/plan";
 import { TuileMatiere } from "~/components/ui/Pictogramme";
+import { requireSession } from "~/lib/auth/session.server";
+import { afficherCode, chaineCss, dateHeure, prenom } from "~/lib/telechargement/code";
+import { creerTelechargement } from "~/lib/telechargement/telechargement.server";
 
 /** « Maths » → « maths », mais un sigle (SVT, POO) garde ses majuscules. */
 const enMinuscule = (nom: string) => (/^\p{Lu}\p{Ll}/u.test(nom) ? nom[0]!.toLocaleLowerCase("fr") + nom.slice(1) : nom);
@@ -48,6 +51,21 @@ export async function loader({ request, params }: Route.LoaderArgs) {
       examen: listes.examens.find((e) => e.id === v.examenId)?.nom ?? "",
     })),
   };
+}
+
+/**
+ * « Enregistrer en PDF » : chaque export crée une ligne `telechargement` dont le code est imprimé
+ * dans le filigrane. Il faut être connecté (sinon : page de connexion, puis retour au sujet).
+ */
+export async function action({ request, params }: Route.ActionArgs) {
+  const session = await requireSession(request);
+  const form = await request.formData();
+  if (form.get("intent") !== "pdf") throw new Response("Action inconnue", { status: 400 });
+  const db = getDb();
+  const sujet = await sujetPublie(db, params.slug);
+  if (!sujet) throw new Response("Sujet introuvable", { status: 404 });
+  const { code, creeLe } = await creerTelechargement(db, session.user.id, sujet.id);
+  return { filigrane: { code: afficherCode(code), prenom: prenom(session.user.name), date: dateHeure(creeLe) } };
 }
 
 export function meta({ loaderData: data }: Route.MetaArgs) {
@@ -135,8 +153,15 @@ function useModeExamen(slug: string, dureeMinutes: number | null) {
   return { actif: debut !== null && dureeMinutes !== null, restant, demarrer, arreter };
 }
 
-export default function Sujet({ loaderData }: Route.ComponentProps) {
+export default function Sujet({ loaderData, actionData }: Route.ComponentProps) {
   const { sujet, examen, matiere, series, serie, plan, baremes, voisins } = loaderData;
+  const filigrane = actionData?.filigrane ?? null;
+  // Le filigrane vient d'être posé : on ouvre l'impression (sans JS, l'élève la lance lui-même).
+  useEffect(() => {
+    if (!actionData?.filigrane) return;
+    const minuterie = window.setTimeout(() => window.print(), 100);
+    return () => window.clearTimeout(minuterie);
+  }, [actionData]);
   const choisie = series.find((s) => s.id === serie);
   const coefficient = choisie ? choisie.coefficient : series.length === 0 ? sujet.coefficient : null;
   const total = totalPoints(sujet.enonce, serie);
@@ -177,7 +202,11 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
   const deuxColonnes = aCote && corrige !== null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className={`flex flex-col gap-5 ${filigrane ? "" : "impression-sans-code"}`}>
+      {filigrane ? <Filigrane {...filigrane} /> : null}
+      <p className="impression-bloquee">
+        Pour imprimer ce sujet, utilise le bouton « Enregistrer en PDF » de Mah.ai.
+      </p>
       {/* Ordinateur : barre d'outils de lecture. */}
       <div className="pas-imprime sticky top-0 z-10 -mx-2 hidden items-center gap-3 bg-surface px-2 py-3 lg:flex">
         <Link to="/sujets" className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-3 text-sm text-muted hover:bg-soft hover:text-ink">
@@ -199,13 +228,16 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
               <Kbd>C</Kbd>
             </button>
           ) : null}
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex min-h-11 items-center rounded-full bg-soft px-4 text-sm font-medium hover:bg-line"
-          >
-            Enregistrer en PDF
-          </button>
+          <Form method="post" preventScrollReset>
+            <button
+              type="submit"
+              name="intent"
+              value="pdf"
+              className="inline-flex min-h-11 items-center rounded-full bg-soft px-4 text-sm font-medium hover:bg-line"
+            >
+              Enregistrer en PDF
+            </button>
+          </Form>
           {sujet.dureeMinutes && !mode.actif ? (
             <button
               type="button"
@@ -355,15 +387,16 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
             </p>
           ) : null}
 
-          <div className="pas-imprime flex flex-wrap gap-3 lg:hidden">
+          <Form method="post" preventScrollReset className="pas-imprime flex flex-wrap gap-3 lg:hidden">
             <button
-              type="button"
-              onClick={() => window.print()}
+              type="submit"
+              name="intent"
+              value="pdf"
               className="inline-flex min-h-12 items-center rounded-full bg-soft px-6 font-medium hover:bg-line"
             >
               Enregistrer en PDF
             </button>
-          </div>
+          </Form>
         </div>
 
         {deuxColonnes ? null : (
@@ -419,6 +452,34 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
         )}
       </div>
     </div>
+  );
+}
+
+/**
+ * Filigrane du PDF, visible seulement à l'impression : texte diagonal répété sur chaque page,
+ * mention en tête du sujet et pied de page (boîte de marge `@page`, Chrome et Edge). Jamais
+ * l'adresse e-mail : le prénom, la date et le code, que l'admin retrouve dans /admin/telechargements.
+ */
+function Filigrane({ code, prenom, date }: { code: string; prenom: string; date: string }) {
+  const ligne = `Mah.ai · ${prenom} · ${code} · ${date}`;
+  const pied = `Téléchargé sur Mah.ai par ${prenom} le ${date} · code ${code}`;
+  return (
+    <>
+      <div aria-hidden="true" className="filigrane">
+        <div>
+          {Array.from({ length: 22 }, (_, i) => (
+            <p key={i}>{`${ligne}          ${ligne}          ${ligne}`}</p>
+          ))}
+        </div>
+      </div>
+      <p className="filigrane-mention">{pied}</p>
+      {/* Texte échappé par chaineCss : rien ne peut sortir de la chaîne ni de la balise. */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `@media print { @page { @bottom-center { content: ${chaineCss(pied)}; font-size: 8pt; color: #8a8a8a; } } }`,
+        }}
+      />
+    </>
   );
 }
 

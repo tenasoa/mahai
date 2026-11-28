@@ -285,3 +285,27 @@ export const media = sqliteTable(
   },
   (t) => [index("media_auteur_id_idx").on(t.auteurId)],
 );
+
+/**
+ * Chaque « Enregistrer en PDF » d'un sujet : le code (voir app/lib/telechargement/code.ts) est
+ * imprimé dans le filigrane et permet à l'admin de retrouver qui a téléchargé, quoi et quand.
+ */
+export const telechargement = sqliteTable(
+  "telechargement",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sujetId: text("sujet_id")
+      .notNull()
+      .references(() => sujet.id, { onDelete: "cascade" }),
+    creeLe: integer("cree_le", { mode: "timestamp_ms" }).notNull().default(maintenant),
+  },
+  (t) => [
+    index("telechargement_user_id_idx").on(t.userId),
+    index("telechargement_sujet_id_idx").on(t.sujetId),
+    index("telechargement_cree_le_idx").on(t.creeLe),
+  ],
+);
