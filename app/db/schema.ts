@@ -309,3 +309,46 @@ export const telechargement = sqliteTable(
     index("telechargement_cree_le_idx").on(t.creeLe),
   ],
 );
+
+/* ---------- Correction de copie par l'IA ---------- */
+
+export const STATUTS_CORRECTION = ["en_attente", "lecture", "correction", "terminee", "echec"] as const;
+export type StatutCorrection = (typeof STATUTS_CORRECTION)[number];
+
+/**
+ * Une copie photographiée par un élève et sa correction (app/lib/correction/). Les photos sont
+ * dans R2 (clés `copies/<userId>/<uuid>.<ext>`, privées) et effacées au bout de 30 jours ; le
+ * traitement tourne dans le Workflow `CorrectionCopie` (workers/correction.ts).
+ */
+export const correction = sqliteTable(
+  "correction",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    sujetId: text("sujet_id")
+      .notNull()
+      .references(() => sujet.id, { onDelete: "cascade" }),
+    /** Série choisie quand le barème en dépend (`pointsSeries`). */
+    serieId: text("serie_id"),
+    statut: text("statut", { enum: STATUTS_CORRECTION }).notNull().default("en_attente"),
+    /** Clés R2 des pages, dans l'ordre ; vide une fois les photos effacées. */
+    pages: text("pages", { mode: "json" }).$type<string[]>().notNull(),
+    /** Texte lu sur chaque page. */
+    transcription: text("transcription", { mode: "json" }).$type<string[]>(),
+    /** Résultat normalisé (`ResultatCorrection`). */
+    resultat: text("resultat", { mode: "json" }).$type<unknown>(),
+    erreur: text("erreur"),
+    creeLe: integer("cree_le", { mode: "timestamp_ms" }).notNull().default(maintenant),
+    modifieLe: integer("modifie_le", { mode: "timestamp_ms" })
+      .notNull()
+      .default(maintenant)
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("correction_user_id_cree_le_idx").on(t.userId, t.creeLe),
+    index("correction_cree_le_idx").on(t.creeLe),
+    check("correction_statut_check", dansListe(t.statut, STATUTS_CORRECTION)),
+  ],
+);

@@ -44,6 +44,13 @@ export default function Confidentialite() {
           connexion suspecte, limiter les tentatives).
         </li>
         <li>
+          <strong>Tes copies</strong>, si tu les fais corriger : les photos que
+          tu envoies, le texte qu'on y lit et la correction. Elles sont analysées
+          par un modèle d'intelligence artificielle de Cloudflare (Workers AI),
+          qui ne les garde pas et ne s'en sert pas pour apprendre. Toi seul les
+          vois.
+        </li>
+        <li>
           <strong>Ta progression</strong> (quand ces fonctions ouvriront) : tes
           réponses, ta série et tes points, pour te montrer où tu en es.
         </li>
@@ -72,7 +79,9 @@ export default function Confidentialite() {
       <h2>Combien de temps</h2>
       <p>
         Tant que ton compte existe. Les sessions expirent après 30 jours sans
-        utilisation. Ton compte peut être supprimé sur simple demande (voir
+        utilisation. Les photos de copie sont effacées 30 jours après leur
+        envoi (la correction reste) ; tu peux aussi supprimer une correction et
+        ses photos toi-même à tout moment. Ton compte peut être supprimé sur simple demande (voir
         ci-dessous) : tes données sont alors effacées.
       </p>
 

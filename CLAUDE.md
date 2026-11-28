@@ -65,7 +65,7 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   en deux colonnes) ; l'éditeur de sujet prend toute la largeur (`handle.large`).
 - Outils de l'éditeur (`app/lib/document/outils.ts`) : image, document numéroté, encadré, note,
   extrait, chimie, code, algorithme, diagramme, schéma, chronogramme, logique, graphique,
-  géométrie, probabilités, avancement, optique, niveaux, variations, nuage, molécule, génétique, frise, statistique, carte. Profil par matière (`matiere.outils`, `null` = tous)
+  géométrie, probabilités, avancement, optique, niveaux, variations, nuage, graphes, molécule, génétique, frise, statistique, carte. Profil par matière (`matiere.outils`, `null` = tous)
   réglé dans `/admin/listes` ; menu « / » et bouton « Insérer… » (`app/components/editeur/commandes.tsx`).
 - Images : bucket R2 `MEDIAS` (clés `m/<uuid>.<ext>`), envoi par `/admin/medias` (type vérifié par
   les premiers octets, 5 Mo max., compressées en WebP dans le navigateur), lecture par `/medias/*`.
@@ -124,6 +124,18 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   l'énoncé (le corrigé est public de toute façon) : l'élève coche puis « Vérifier » après
   hydratation, jamais en mode examen (`RenduDocument examen`). Formules entre dollars dans les
   textes (`decouperFormules`). L'éditeur montre les bonnes réponses (`revele`).
+- Ordonnancement (nœud `ordonnancement`, `app/lib/document/ordonnancement.ts`, dessin
+  `SvgOrdonnancement`, dialogue `DialogueOrdonnancement` dans `DialogueGraphes.tsx`) : tâches
+  (code, durée, antérieures cochées) ; dates au plus tôt et au plus tard, marges totale et libre,
+  chemins critiques ; circuit signalé et refusé. Réseau MPM (cases Début/tâches/Fin, arcs portant
+  la durée de la tâche de départ) ou PERT (`reseauPert` : un événement par ensemble d'antérieures,
+  tâches fictives seulement si nécessaires). Colonnes par niveau, ordre par barycentre (`disposer`),
+  arcs courbés quand ils passeraient sur un nœud ; sur téléphone, défilement horizontal.
+- Graphe (nœud `graphe`, `app/lib/document/graphe.ts`, `SvgGraphe`, `DialogueGrapheTheorie`) :
+  sommets en cercle ou par coordonnées (0 à 10), arêtes ou arcs, boucles, arêtes multiples
+  courbées, poids ; plus court chemin surligné (Dijkstra, refusé si poids négatif). Le dialogue
+  donne ordre, taille, degrés, Euler, coloration de Welsh-Powell et matrice d'adjacence. Outil
+  « graphes » du profil de matière (à cocher dans `/admin/listes` pour les matières déjà réglées).
 - Tableau d'avancement (nœud `avancement`, `app/lib/document/avancement.ts`, `TableauAvancement`) :
   équation en mhchem, quantités initiales saisies (nombre, notation scientifique, symbole,
   « excès », vide) ; lignes « en cours » et « état final », x_max et réactif limitant déduits,
@@ -154,6 +166,22 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   message s'imprime. `/admin/telechargements` retrouve un code (e-mail visible du seul rôle
   admin). Dissuasif et traçable, pas inviolable : on peut retirer le filigrane en modifiant la
   page ou le PDF.
+- Correction de copie par l'IA (`/corriger`, `app/lib/correction/`, Workflow `CorrectionCopie`
+  dans `workers/correction.ts`, table `correction`) : l'élève connecté choisit un sujet publié
+  qui a un corrigé (`?sujet=slug`, lien « Faire corriger ma copie » sur le sujet), sa série si
+  le barème en dépend, et 1 à 6 photos (réduites en JPEG dans le navigateur par `ChoixPhotos`,
+  le formulaire marche aussi sans JS). Photos dans R2 sous `copies/<userId>/`, servies au seul
+  auteur par `/corriger/:id/page/:n`. Le Workflow lit chaque page avec Gemma 4 (Workers AI,
+  `MODELE`, vision, réflexion coupée) puis corrige d'après l'énoncé et le corrigé en texte
+  numéroté (`texteNumerote`, repères « 2.3 » comme `planDocument`) et le barème (`baremeSujet`),
+  réponse en JSON imposé ; `normaliserResultat` borne les points (question, puis exercice) et
+  complète les repères oubliés. La page de résultat se recharge (meta refresh) tant que ça
+  tourne ; échec relançable. Limites (`LIMITES_CORRECTION`) : 3 copies par élève et 25 pour le
+  site sur 24 h (quota gratuit de 10 000 neurones par jour), admin sans limite par élève. Le cron
+  de 3 h (`scheduled` dans `workers/app.ts`) efface les photos de plus de 30 jours.
+  En local, Workers AI est toujours distant : `pnpm dev` démarre hors ligne (la correction
+  échoue proprement) ; pour l'essayer, lancer depuis PowerShell `$env:MAHAI_IA='1'; pnpm dev`
+  (wrangler connecté, consomme le quota du compte).
 - Polices d'Excalidraw servies depuis `public/excalidraw/fonts` (copiées du paquet, sans la police
   chinoise de 13 Mo) : à recopier lors d'une mise à jour d'Excalidraw.
 

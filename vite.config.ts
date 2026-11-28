@@ -5,7 +5,9 @@ import { defineConfig } from "vite";
 
 export default defineConfig({
   plugins: [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    // Workers AI tourne toujours chez Cloudflare : en local, seulement avec MAHAI_IA=1 (et wrangler
+    // connecté). Sans, le serveur démarre hors ligne et la correction de copie échoue proprement.
+    cloudflare({ viteEnvironment: { name: "ssr" }, remoteBindings: process.env.MAHAI_IA === "1" }),
     tailwindcss(),
     reactRouter(),
   ],

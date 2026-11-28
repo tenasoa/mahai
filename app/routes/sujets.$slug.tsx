@@ -238,6 +238,15 @@ export default function Sujet({ loaderData, actionData }: Route.ComponentProps) 
               Enregistrer en PDF
             </button>
           </Form>
+          {sujet.corrige ? (
+            <Link
+              to={`/corriger?sujet=${encodeURIComponent(sujet.slug)}`}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full bg-soft px-4 text-sm font-medium text-ink no-underline hover:bg-line"
+            >
+              <Icon name="photo" size={18} />
+              Faire corriger ma copie
+            </Link>
+          ) : null}
           {sujet.dureeMinutes && !mode.actif ? (
             <button
               type="button"
@@ -396,6 +405,15 @@ export default function Sujet({ loaderData, actionData }: Route.ComponentProps) 
             >
               Enregistrer en PDF
             </button>
+            {sujet.corrige ? (
+              <Link
+                to={`/corriger?sujet=${encodeURIComponent(sujet.slug)}`}
+                className="inline-flex min-h-12 items-center gap-2 rounded-full bg-soft px-6 font-medium text-ink no-underline hover:bg-line"
+              >
+                <Icon name="photo" size={18} />
+                Faire corriger ma copie
+              </Link>
+            ) : null}
           </Form>
         </div>
 

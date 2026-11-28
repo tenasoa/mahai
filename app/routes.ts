@@ -11,6 +11,7 @@ export default [
     route("sujets", "routes/sujets.tsx"),
     route("sujets/:slug", "routes/sujets.$slug.tsx"),
     route("corriger", "routes/corriger.tsx"),
+    route("corriger/:id", "routes/corriger.$id.tsx"),
     route("profil", "routes/profil.tsx"),
   ]),
   layout("routes/_auth.tsx", [
@@ -23,6 +24,7 @@ export default [
   ]),
   route("admin/medias", "routes/admin.medias.ts"),
   route("medias/*", "routes/medias.$.ts"),
+  route("corriger/:id/page/:n", "routes/corriger.$id.page.$n.ts"),
   route("admin", "routes/admin.tsx", [
     index("routes/admin._index.ts"),
     route("sujets", "routes/admin.sujets.tsx"),
