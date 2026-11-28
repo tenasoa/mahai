@@ -1785,3 +1785,161 @@ ul.liste-outil li {
 .editeur-sujet .disposee-editeur > .bloc-outil > :not(.entete-bloc) :is(svg, img) {
   max-width: 100%;
 }
+
+/* QCM et textes à trous : l'élève coche ou remplit, puis vérifie (états doublés d'une icône et d'un libellé). */
+.contenu .qcm {
+  margin: 0.75em 0 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.contenu .qcm-consigne {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-ink-2);
+  margin-bottom: 0.5rem;
+}
+.contenu .qcm-choix {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.contenu .qcm[data-en-ligne] .qcm-choix {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+.contenu .qcm-choix > li {
+  margin: 0;
+  border: 2px solid var(--color-line);
+  border-radius: var(--radius-chip);
+  padding: 0.25rem 0.75rem;
+}
+.contenu .qcm-choix > li:has(input:checked) {
+  border-color: var(--color-ink);
+}
+.contenu .qcm-choix > li[data-etat="bon"] {
+  border-color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-juste) 45%, transparent);
+}
+.contenu .qcm-choix > li[data-etat="oubli"] {
+  border-color: var(--color-ink);
+  border-style: dashed;
+  background: color-mix(in srgb, var(--color-a-revoir) 40%, transparent);
+}
+.contenu .qcm-choix > li[data-etat="faux"] {
+  border-color: var(--color-ink);
+  background: color-mix(in srgb, var(--color-erreur) 45%, transparent);
+}
+.contenu .qcm-choix label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  min-height: 2.5rem;
+  padding-block: 0.35rem;
+  cursor: pointer;
+}
+.contenu .qcm-choix input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+  accent-color: var(--color-ink);
+  transform: translateY(0.15rem);
+}
+.contenu .qcm-repere {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.contenu .qcm-repere::after {
+  content: ".";
+}
+.contenu .qcm-etat {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0 0.35rem 1.75rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.contenu .qcm-explication {
+  border-left: 3px solid var(--color-ink);
+  padding: 0.25rem 0 0.25rem 0.9rem;
+}
+.contenu .trous {
+  margin: 0.75em 0 1em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.contenu .trous-banque {
+  border: 2px dashed var(--color-line);
+  border-radius: var(--radius-chip);
+  padding: 0.6rem 0.9rem;
+}
+.contenu .trous-banque ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  font-weight: 600;
+}
+.contenu .trous-banque li {
+  margin: 0;
+}
+.contenu .trous-texte {
+  white-space: pre-line;
+  line-height: 2.3;
+}
+.contenu .trou {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  white-space: nowrap;
+}
+.contenu .trou input {
+  max-width: 100%;
+  border: 0;
+  border-bottom: 2px solid var(--color-ink-2);
+  border-radius: 0;
+  background: var(--color-soft);
+  padding: 0 0.3rem;
+  font: inherit;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.contenu .trou input:focus-visible {
+  outline-offset: 1px;
+}
+.contenu .trou[data-etat="bon"] input {
+  background: color-mix(in srgb, var(--color-juste) 55%, transparent);
+  border-bottom-color: var(--color-ink);
+}
+.contenu .trou[data-etat="faux"] input {
+  background: color-mix(in srgb, var(--color-erreur) 55%, transparent);
+  border-bottom-color: var(--color-ink);
+  text-decoration: line-through;
+}
+.contenu .trou-correction {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  font-weight: 700;
+}
+.trou-icone {
+  align-self: center;
+}
+@media print {
+  .contenu .qcm-choix > li {
+    border: 0;
+    padding: 0;
+  }
+  .contenu .trou input {
+    background: none;
+    border-bottom: 1px solid #000;
+  }
+}

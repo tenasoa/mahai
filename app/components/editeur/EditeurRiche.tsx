@@ -37,12 +37,14 @@ import { DialogueAvancement, type AvancementEnCours } from "./DialogueAvancement
 import { DialogueCarte, type CarteEnCours } from "./DialogueCarte";
 import { DialogueFrise, type FriseEnCours } from "./DialogueFrise";
 import { DialogueNiveaux, type NiveauxEnCours } from "./DialogueNiveaux";
+import { DialogueQcm, DialogueTrous, type QcmEnCours, type TrousEnCours } from "./DialogueQcm";
 import { DialogueNuage, type NuageEnCours } from "./DialogueNuage";
 import { DialogueOptique, type OptiqueEnCours } from "./DialogueOptique";
 import { DialogueProba, type ProbaEnCours } from "./DialogueProba";
 import { DialogueStatistique, type StatistiqueEnCours } from "./DialogueStatistique";
 import { CarteSujet, FriseSujet, StatistiqueSujet } from "./histoire";
 import { NiveauxSujet } from "./niveaux";
+import { QcmSujet, TrousSujet } from "./qcm";
 import { DispositionFigures } from "./disposition";
 import { NuageSujet } from "./nuage";
 import { OptiqueSujet } from "./optique";
@@ -106,6 +108,8 @@ export function EditeurRiche({
   const [optique, setOptique] = useState<OptiqueEnCours | null>(null);
   const [nuage, setNuage] = useState<NuageEnCours | null>(null);
   const [niveaux, setNiveaux] = useState<NiveauxEnCours | null>(null);
+  const [qcm, setQcm] = useState<QcmEnCours | null>(null);
+  const [trous, setTrous] = useState<TrousEnCours | null>(null);
   const [avancement, setAvancement] = useState<AvancementEnCours | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [menu, setMenu] = useState<EtatMenu | null>(null);
@@ -170,6 +174,8 @@ export function EditeurRiche({
       OptiqueSujet.configure({ ouvrir: (attrs, pos) => setOptique({ attrs, pos }) }),
       NuageSujet.configure({ ouvrir: (attrs, pos) => setNuage({ attrs, pos }) }),
       NiveauxSujet.configure({ ouvrir: (attrs, pos) => setNiveaux({ attrs, pos }) }),
+      QcmSujet.configure({ ouvrir: (attrs, pos) => setQcm({ attrs, pos }) }),
+      TrousSujet.configure({ ouvrir: (attrs, pos) => setTrous({ attrs, pos }) }),
       DispositionFigures,
       AvancementSujet.configure({ ouvrir: (attrs, pos) => setAvancement({ attrs, pos }) }),
       VariationsSujet,
@@ -236,6 +242,8 @@ export function EditeurRiche({
         ouvrirOptique: () => setOptique({ attrs: null }),
         ouvrirNuage: () => setNuage({ attrs: null }),
         ouvrirNiveaux: () => setNiveaux({ attrs: null }),
+        ouvrirQcm: () => setQcm({ attrs: null }),
+        ouvrirTrous: () => setTrous({ attrs: null }),
         ouvrirAvancement: () => setAvancement({ attrs: null }),
       }
     : null;
@@ -468,6 +476,22 @@ export function EditeurRiche({
           setNiveaux(null);
         }}
         onFermer={() => setNiveaux(null)}
+      />
+      <DialogueQcm
+        qcm={qcm}
+        onValider={(q) => {
+          poserBloc("qcm", q, qcm?.pos);
+          setQcm(null);
+        }}
+        onFermer={() => setQcm(null)}
+      />
+      <DialogueTrous
+        trous={trous}
+        onValider={(t) => {
+          poserBloc("trous", t, trous?.pos);
+          setTrous(null);
+        }}
+        onFermer={() => setTrous(null)}
       />
       <DialogueProba
         proba={proba}

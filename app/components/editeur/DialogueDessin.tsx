@@ -18,6 +18,7 @@ export function DialogueDessin({
   onAlt,
   exempleAlt,
   nouveau,
+  erreur = null,
   onValider,
   onFermer,
 }: {
@@ -26,10 +27,13 @@ export function DialogueDessin({
   modeles?: ReactNode;
   formulaire: ReactNode;
   apercu: ReactNode;
-  alt: string;
-  onAlt: (alt: string) => void;
-  exempleAlt: string;
+  /** Sans `onAlt` (bloc de texte, pas une image) : pas de champ de description. */
+  alt?: string;
+  onAlt?: (alt: string) => void;
+  exempleAlt?: string;
   nouveau: boolean;
+  /** Problème qui empêche d'insérer, montré au-dessus des boutons quand on essaie. */
+  erreur?: string | null;
   onValider: () => void;
   onFermer: () => void;
 }) {
@@ -65,14 +69,21 @@ export function DialogueDessin({
           <div className="flex flex-col gap-3 md:overflow-y-auto md:pr-1">{formulaire}</div>
           <div className="flex flex-col gap-2 md:overflow-y-auto">
             <div className="rounded-2xl border-2 border-line p-2">{apercu}</div>
-            <label className="flex flex-col gap-1 text-sm font-medium">
-              Description (pour les lecteurs d'écran)
-              <input value={alt} onChange={(e) => onAlt(e.target.value)} maxLength={300} placeholder={exempleAlt} className={champ} />
-            </label>
+            {onAlt ? (
+              <label className="flex flex-col gap-1 text-sm font-medium">
+                Description (pour les lecteurs d'écran)
+                <input value={alt ?? ""} onChange={(e) => onAlt(e.target.value)} maxLength={300} placeholder={exempleAlt} className={champ} />
+              </label>
+            ) : null}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-2">
+          {erreur ? (
+            <p role="alert" className="mr-auto rounded-full bg-erreur px-3 py-1 text-sm font-medium">
+              {erreur}
+            </p>
+          ) : null}
           <button type="button" onClick={onFermer} className="min-h-12 rounded-full bg-soft px-6 font-medium hover:bg-line">
             Annuler
           </button>

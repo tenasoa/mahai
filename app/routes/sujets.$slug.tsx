@@ -321,7 +321,7 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
                 <h2 id="titre-enonce" className="pas-imprime mb-3 hidden text-xs font-medium text-muted lg:block">
                   Énoncé
                 </h2>
-                <RenduDocument doc={sujet.enonce} serie={serie} series={series} ancre="enonce" />
+                <RenduDocument doc={sujet.enonce} serie={serie} series={series} ancre="enonce" examen={mode.actif} />
               </section>
               <section
                 aria-labelledby="titre-corrige"
@@ -334,7 +334,7 @@ export default function Sujet({ loaderData }: Route.ComponentProps) {
               </section>
             </div>
           ) : (
-            <RenduDocument doc={sujet.enonce} serie={serie} series={series} ancre="enonce" />
+            <RenduDocument doc={sujet.enonce} serie={serie} series={series} ancre="enonce" examen={mode.actif} />
           )}
 
           {corrige ? (

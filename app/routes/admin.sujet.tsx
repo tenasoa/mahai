@@ -22,6 +22,7 @@ import {
 import { lireFormulaireSujet, type Erreurs } from "~/lib/catalogue/formulaire";
 import { totalPoints, type Noeud } from "~/lib/document/nettoyer";
 import { planDocument, pts } from "~/lib/document/plan";
+import { ecrireLocal, lireLocal } from "~/lib/clavier";
 
 export const handle = { large: true };
 
@@ -113,6 +114,35 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
   const [docEnonce, setDocEnonce] = useState<Noeud | null>(sujet?.enonce ?? null);
   const [docCorrige, setDocCorrige] = useState<Noeud | null>(sujet?.corrige ?? null);
   const enonceDiffere = useDeferredValue(docEnonce);
+
+  // En-tête repliable pour laisser la place à l'éditeur : ouvert pour un nouveau sujet ou s'il a
+  // une erreur, sinon selon le dernier choix sur cet appareil (replié par défaut).
+  const erreurEntete = Object.keys(erreurs).some((c) => c !== "enonce" && c !== "corrige");
+  const [enteteOuverte, setEnteteOuverte] = useState(!sujet || erreurEntete);
+  useEffect(() => {
+    if (sujet && !erreurEntete) setEnteteOuverte(lireLocal("admin-entete") === "ouverte");
+    else if (erreurEntete) setEnteteOuverte(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- au chargement et après un envoi
+  }, [erreurEntete]);
+  const basculerEntete = (ouverte: boolean) => {
+    setEnteteOuverte(ouverte);
+    if (sujet) ecrireLocal("admin-entete", ouverte ? "ouverte" : null);
+  };
+  const resumeEntete = [
+    listes.examens.find((e) => e.id === examenId)?.nom,
+    listes.matieres.find((m) => m.id === matiereId)?.nom,
+    seriesChoisies.length ? `Série${seriesChoisies.length > 1 ? "s" : ""} ${seriesChoisies.map((x) => x.nom).join(", ")}` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  // Aperçu élève (grand écran) : masquable pour élargir l'éditeur ; choix gardé sur cet appareil.
+  const [apercu, setApercu] = useState(true);
+  useEffect(() => setApercu(lireLocal("admin-apercu") !== "masque"), []);
+  const basculerApercu = (visible: boolean) => {
+    setApercu(visible);
+    ecrireLocal("admin-apercu", visible ? null : "masque");
+  };
   const corrigeDiffere = useDeferredValue(docCorrige);
 
   // Ctrl S (Cmd S) : enregistrer sans quitter le clavier.
@@ -161,7 +191,15 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
         message={nbErreurs ? `Le sujet n'est pas enregistré : ${nbErreurs} champ${nbErreurs > 1 ? "s" : ""} à corriger.` : undefined}
       />
 
-      <Form method="post" className="flex flex-col gap-6">
+      <Form
+        method="post"
+        className="flex flex-col gap-6"
+        // Champ obligatoire vide dans l'en-tête replié : on l'ouvre pour que le navigateur le montre.
+        onInvalidCapture={(e) => {
+          const replie = (e.target as HTMLElement).closest("details");
+          if (replie && !replie.open) replie.open = true;
+        }}
+      >
         {/* Ordinateur : barre collée en haut avec le titre, l'état et les actions. */}
         <div className="sticky top-0 z-10 -mx-2 hidden items-center gap-4 border-b border-line bg-surface px-2 py-3 lg:flex">
           <Link to="/admin/sujets" aria-label="Tous les sujets" className="flex size-10 items-center justify-center rounded-full hover:bg-soft">
@@ -198,12 +236,35 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
           </div>
         </div>
 
-        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[14rem_minmax(0,1fr)_minmax(0,26rem)]">
+        <div
+          className={`flex flex-col gap-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start lg:gap-6 ${
+            apercu ? "xl:grid-cols-[12rem_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,26rem)]" : ""
+          }`}
+        >
         <PlanEditeur doc={enonceDiffere} series={seriesChoisies} />
 
         <div className="flex min-w-0 flex-col gap-6">
-        <fieldset className="flex flex-col gap-4">
-          <legend className="mb-3 text-lg font-bold">En-tête du sujet</legend>
+        <details
+          open={enteteOuverte}
+          onToggle={(e) => {
+            if (e.currentTarget.open !== enteteOuverte) basculerEntete(e.currentTarget.open);
+          }}
+          className="group rounded-card border-2 border-line"
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-card px-4 hover:bg-soft [&::-webkit-details-marker]:hidden">
+            <span className="text-lg font-bold">En-tête du sujet</span>
+            <span className="min-w-0 flex-1 truncate text-sm text-muted group-open:hidden">{resumeEntete || "à remplir"}</span>
+            <span className="hidden flex-1 group-open:block" />
+            <span className="text-sm font-medium text-ink-2 max-sm:sr-only">
+              <span className="group-open:hidden">Afficher</span>
+              <span className="hidden group-open:inline">Masquer</span>
+            </span>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none">
+              <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </summary>
+        <fieldset className="flex flex-col gap-4 border-t-2 border-line p-4">
+          <legend className="sr-only">En-tête du sujet</legend>
           <Texte
             id="titre"
             label="Titre"
@@ -378,8 +439,10 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
             defaultValue={sujet?.niveau ?? undefined}
           />
         </fieldset>
+        </details>
 
-        <div role="tablist" aria-label="Partie du sujet" className="hidden gap-1 self-start rounded-full bg-soft p-1 lg:flex">
+        <div className="hidden items-center gap-3 lg:flex">
+        <div role="tablist" aria-label="Partie du sujet" className="flex gap-1 rounded-full bg-soft p-1">
           {(
             [
               ["enonce", "Énoncé"],
@@ -398,6 +461,16 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
               {erreurs[id] ? " (à corriger)" : ""}
             </button>
           ))}
+        </div>
+        {apercu ? null : (
+          <button
+            type="button"
+            onClick={() => basculerApercu(true)}
+            className="ml-auto hidden min-h-10 rounded-full px-4 text-sm font-medium text-ink-2 hover:bg-soft xl:block"
+          >
+            Afficher l'aperçu élève
+          </button>
+        )}
         </div>
 
         <section className={`flex flex-col gap-2 ${onglet === "enonce" ? "" : "lg:hidden"}`}>
@@ -470,11 +543,14 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
         </div>
         </div>
 
+        {apercu ? (
         <ApercuEleve
+          onMasquer={() => basculerApercu(false)}
           doc={onglet === "enonce" ? enonceDiffere : corrigeDiffere}
           partie={onglet === "enonce" ? "Énoncé" : "Corrigé"}
           series={seriesChoisies}
         />
+        ) : null}
         </div>
       </Form>
     </>
@@ -534,7 +610,9 @@ function ApercuEleve({
   doc,
   partie,
   series,
+  onMasquer,
 }: {
+  onMasquer: () => void;
   doc: Noeud | null;
   partie: string;
   series: { id: string; nom: string }[];
@@ -543,7 +621,7 @@ function ApercuEleve({
   return (
     <section aria-label="Aperçu élève" className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] flex-col gap-3 xl:flex">
       <div className="flex items-center gap-3">
-        <p className="flex-1 text-xs font-medium text-muted">Aperçu élève · {partie}</p>
+        <p className="min-w-0 flex-1 truncate text-xs font-medium text-muted" title="Ce que verra l'élève">Aperçu · {partie}</p>
         <div className="flex gap-1 rounded-full bg-soft p-1" role="group" aria-label="Taille de l'aperçu">
           {(
             [
@@ -562,6 +640,14 @@ function ApercuEleve({
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={onMasquer}
+          title="Masquer l'aperçu pour élargir l'éditeur"
+          className="min-h-8 rounded-full px-3 text-xs font-bold text-ink-2 hover:bg-soft"
+        >
+          Masquer
+        </button>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto rounded-card border-2 border-line bg-soft p-3">
         <div className={`mx-auto rounded-[14px] bg-surface p-4 ${vue === "telephone" ? "max-w-[375px]" : ""}`}>

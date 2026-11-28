@@ -31,6 +31,8 @@ export type ContexteCommande = {
   ouvrirOptique: () => void;
   ouvrirNuage: () => void;
   ouvrirNiveaux: () => void;
+  ouvrirQcm: () => void;
+  ouvrirTrous: () => void;
   ouvrirAvancement: () => void;
 };
 
@@ -62,6 +64,8 @@ export const COMMANDES: Commande[] = [
   { id: "encadre", titre: "Encadré", aide: "On donne, Rappel, Définition…", motsCles: "donnees rappel definition remarque", outil: "encadre", executer: ({ editor }) => editor.chain().focus().insertContent({ type: "encadre", attrs: { genre: "donnees" }, content: [vide] }).run() },
   { id: "note", titre: "Note de bas de page", aide: "Numérotée automatiquement", motsCles: "footnote renvoi", outil: "note", executer: ({ editor }) => insererNote(editor) },
   { id: "extrait", titre: "Extrait à lignes numérotées", aide: "Texte, poème", motsCles: "texte poeme citation commentaire", outil: "extrait", executer: ({ editor }) => editor.chain().focus().insertContent({ type: "extrait", attrs: { source: "" }, content: [{ type: "ligne" }] }).run() },
+  { id: "qcm", titre: "QCM", aide: "Choix multiples ou vrai/faux, l'élève vérifie seul", motsCles: "qcm question choix multiple reponse vrai faux quiz cocher exercice autocorrection cepe bepc", executer: ({ ouvrirQcm }) => ouvrirQcm() },
+  { id: "trous", titre: "Texte à trous", aide: "Mots à compléter, liste de mots facultative", motsCles: "texte trous completer phrase mot manquant conjugaison grammaire orthographe vocabulaire exercice autocorrection cepe bepc", executer: ({ ouvrirTrous }) => ouvrirTrous() },
   { id: "code", titre: "Code", aide: "Python, C, Java, SQL…", motsCles: "programme informatique source", outil: "code", executer: ({ editor }) => editor.chain().focus().insertContent({ type: "codeBlock", attrs: { language: "python", numeros: true } }).run() },
   { id: "algo", titre: "Algorithme", aide: "Pseudo-code en français", motsCles: "pseudo code algorithmique", outil: "algo", executer: ({ editor }) => editor.chain().focus().insertContent({ type: "codeBlock", attrs: { language: "algo", numeros: true } }).run() },
   { id: "diagramme", titre: "Diagramme", aide: "Organigramme, UML, automate", motsCles: "mermaid uml graphe organigramme sequence etat", outil: "diagramme", executer: ({ ouvrirDiagramme }) => ouvrirDiagramme() },

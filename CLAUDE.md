@@ -116,6 +116,14 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   et décoration) et bouton « Disposition » dans l'en-tête du bloc (`disposition.tsx`). Lecture :
   `RenduDocument` enveloppe la figure dans `.disposee` ; requête de conteneur sur
   `.rendu-document` : sous 30rem, pas de texte autour et les dessins en pleine largeur.
+- QCM et textes à trous (nœuds `qcm` et `trous`, `app/lib/document/qcm.ts`, lecture `Qcm.tsx`,
+  dialogues `DialogueQcm.tsx`) : toujours disponibles, sans profil de matière. La question
+  s'écrit dans le sujet ; le bloc porte les choix (cochés justes, radio si un seul juste, cases
+  sinon) ou le texte avec ses trous `[[réponse|variante]]` (majuscules et espaces ignorés, pas
+  les accents), liste de mots facultative avec intrus, explication. Les réponses sont dans
+  l'énoncé (le corrigé est public de toute façon) : l'élève coche puis « Vérifier » après
+  hydratation, jamais en mode examen (`RenduDocument examen`). Formules entre dollars dans les
+  textes (`decouperFormules`). L'éditeur montre les bonnes réponses (`revele`).
 - Tableau d'avancement (nœud `avancement`, `app/lib/document/avancement.ts`, `TableauAvancement`) :
   équation en mhchem, quantités initiales saisies (nombre, notation scientifique, symbole,
   « excès », vide) ; lignes « en cours » et « état final », x_max et réactif limitant déduits,

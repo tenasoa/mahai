@@ -18,6 +18,7 @@ import { ENCADRES, IDS_LANGAGES } from "./outils";
 import { normaliserReperes } from "./reperes";
 import { attrsMiseEnPage, estDisposable } from "./miseEnPage";
 import { normaliserNiveaux, texteNiveaux } from "./niveaux";
+import { normaliserQcm, normaliserTrous, texteQcm, texteTrous } from "./qcm";
 import { normaliserNuage, texteNuage } from "./nuage";
 import { normaliserOptique, texteOptique } from "./optique";
 import { normaliserProba, texteProba } from "./probabilites";
@@ -167,6 +168,10 @@ export const NOEUDS: Record<string, Regle> = {
   nuage: { attrs: (a) => normaliserNuage(a) },
   /** Niveaux d'énergie d'un atome, transitions et photons (physique). */
   niveaux: { attrs: (a) => normaliserNiveaux(a) },
+  /** Question à choix (QCM, vrai/faux) : choix, bonnes réponses, explication. */
+  qcm: { attrs: (a) => normaliserQcm(a) },
+  /** Texte à trous : réponses entre [[…]], liste de mots facultative. */
+  trous: { attrs: (a) => normaliserTrous(a) },
   /** Frise chronologique (histoire). */
   frise: { attrs: (a) => normaliserFrise(a) },
   /** Diagramme statistique : barres, courbe, secteurs, pyramide des âges, ombrothermique. */
@@ -307,6 +312,8 @@ const BLOCS_SANS_TEXTE = new Set([
   "optique",
   "nuage",
   "niveaux",
+  "qcm",
+  "trous",
   "avancement",
   "frise",
   "statistique",
@@ -346,6 +353,8 @@ export function texteBrut(n: Noeud): string {
   if (n.type === "optique") return ` ${texteOptique(normaliserOptique(n.attrs))} `;
   if (n.type === "nuage") return ` ${texteNuage(normaliserNuage(n.attrs))} `;
   if (n.type === "niveaux") return ` ${texteNiveaux(normaliserNiveaux(n.attrs))} `;
+  if (n.type === "qcm") return ` ${texteQcm(normaliserQcm(n.attrs))} `;
+  if (n.type === "trous") return ` ${texteTrous(normaliserTrous(n.attrs))} `;
   if (n.type === "carte") return ` ${texteCarte(normaliserCarte(n.attrs))} `;
   if (n.type === "molecule") return ` ${String(n.attrs?.nom ?? "")} `;
   if (n.type === "exercice") {

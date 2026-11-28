@@ -8,6 +8,7 @@ import { normaliserFrise } from "~/lib/document/frise";
 import { estDisposable, estDisposee, normaliserMiseEnPage } from "~/lib/document/miseEnPage";
 import { normaliserNiveaux } from "~/lib/document/niveaux";
 import { normaliserNuage } from "~/lib/document/nuage";
+import { normaliserQcm, normaliserTrous } from "~/lib/document/qcm";
 import { normaliserOptique } from "~/lib/document/optique";
 import { normaliserProba } from "~/lib/document/probabilites";
 import { normaliserFigure } from "~/lib/document/geometrie";
@@ -23,6 +24,7 @@ import { ImageReperes } from "./ImageReperes";
 import { Molecule } from "./Molecule";
 import { SvgFigure } from "./SvgFigure";
 import { ArbreProbabilites } from "./ArbreProbabilites";
+import { QcmLecture, TrousLecture } from "./Qcm";
 import { SvgNiveaux } from "./SvgNiveaux";
 import { SvgNuage } from "./SvgNuage";
 import { SvgOptique } from "./SvgOptique";
@@ -124,6 +126,8 @@ type Contexte = {
   racine: boolean;
   /** Exercice parent (« exercice-2 »), pour l'ancre de ses questions. */
   chemin: string | null;
+  /** Mode examen : pas de vérification des QCM ni des textes à trous. */
+  examen: boolean;
 };
 
 const texteDe = (n: Noeud): string =>
@@ -326,6 +330,10 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
           <SvgNiveaux o={normaliserNiveaux(n.attrs)} />
         </figure>
       );
+    case "qcm":
+      return <QcmLecture q={normaliserQcm(n.attrs)} examen={ctx.examen} />;
+    case "trous":
+      return <TrousLecture t={normaliserTrous(n.attrs)} examen={ctx.examen} />;
     case "nuage":
       return (
         <figure className="figure-nuage">
@@ -529,6 +537,7 @@ export function RenduDocument({
   series = [],
   className = "",
   ancre = null,
+  examen = false,
 }: {
   doc: Noeud;
   serie?: string | null;
@@ -536,11 +545,13 @@ export function RenduDocument({
   className?: string;
   /** Préfixe des ancres du sommaire (voir `planDocument`). */
   ancre?: string | null;
+  /** Mode examen : l'élève ne peut pas vérifier ses réponses aux QCM. */
+  examen?: boolean;
 }) {
   const prefixe = `n${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const compteurs = { documents: 0, notes: [] as string[], prefixe, parties: 0 };
   // Rendu synchrone : les notes sont collectées pendant le parcours, puis listées à la fin.
-  const corps = noeud(doc, { profondeurQuestion: 0, serie, series, compteurs, ancre, racine: false, chemin: null }, 0);
+  const corps = noeud(doc, { profondeurQuestion: 0, serie, series, compteurs, ancre, racine: false, chemin: null, examen }, 0);
   return (
     <div className={`contenu rendu-document ${className}`}>
       {corps}
