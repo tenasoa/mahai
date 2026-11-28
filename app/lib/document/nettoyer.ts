@@ -20,6 +20,8 @@ import { attrsMiseEnPage, estDisposable } from "./miseEnPage";
 import { normaliserNiveaux, texteNiveaux } from "./niveaux";
 import { normaliserQcm, normaliserTrous, texteQcm, texteTrous } from "./qcm";
 import { normaliserNuage, texteNuage } from "./nuage";
+import { normaliserOrdo, texteOrdo } from "./ordonnancement";
+import { normaliserGraphe, texteGraphe } from "./graphe";
 import { normaliserOptique, texteOptique } from "./optique";
 import { normaliserProba, texteProba } from "./probabilites";
 import { normaliserStatistique } from "./statistique";
@@ -168,6 +170,10 @@ export const NOEUDS: Record<string, Regle> = {
   nuage: { attrs: (a) => normaliserNuage(a) },
   /** Niveaux d'énergie d'un atome, transitions et photons (physique). */
   niveaux: { attrs: (a) => normaliserNiveaux(a) },
+  /** Ordonnancement : tâches, durées, antériorités ; réseau MPM ou PERT. */
+  ordonnancement: { attrs: (a) => normaliserOrdo(a) },
+  /** Graphe : sommets, arêtes ou arcs, poids, plus court chemin surligné. */
+  graphe: { attrs: (a) => normaliserGraphe(a) },
   /** Question à choix (QCM, vrai/faux) : choix, bonnes réponses, explication. */
   qcm: { attrs: (a) => normaliserQcm(a) },
   /** Texte à trous : réponses entre [[…]], liste de mots facultative. */
@@ -312,6 +318,8 @@ const BLOCS_SANS_TEXTE = new Set([
   "optique",
   "nuage",
   "niveaux",
+  "ordonnancement",
+  "graphe",
   "qcm",
   "trous",
   "avancement",
@@ -353,6 +361,8 @@ export function texteBrut(n: Noeud): string {
   if (n.type === "optique") return ` ${texteOptique(normaliserOptique(n.attrs))} `;
   if (n.type === "nuage") return ` ${texteNuage(normaliserNuage(n.attrs))} `;
   if (n.type === "niveaux") return ` ${texteNiveaux(normaliserNiveaux(n.attrs))} `;
+  if (n.type === "ordonnancement") return ` ${texteOrdo(normaliserOrdo(n.attrs))} `;
+  if (n.type === "graphe") return ` ${texteGraphe(normaliserGraphe(n.attrs))} `;
   if (n.type === "qcm") return ` ${texteQcm(normaliserQcm(n.attrs))} `;
   if (n.type === "trous") return ` ${texteTrous(normaliserTrous(n.attrs))} `;
   if (n.type === "carte") return ` ${texteCarte(normaliserCarte(n.attrs))} `;

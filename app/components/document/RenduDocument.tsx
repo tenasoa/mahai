@@ -8,6 +8,8 @@ import { normaliserFrise } from "~/lib/document/frise";
 import { estDisposable, estDisposee, normaliserMiseEnPage } from "~/lib/document/miseEnPage";
 import { normaliserNiveaux } from "~/lib/document/niveaux";
 import { normaliserNuage } from "~/lib/document/nuage";
+import { normaliserOrdo } from "~/lib/document/ordonnancement";
+import { normaliserGraphe } from "~/lib/document/graphe";
 import { normaliserQcm, normaliserTrous } from "~/lib/document/qcm";
 import { normaliserOptique } from "~/lib/document/optique";
 import { normaliserProba } from "~/lib/document/probabilites";
@@ -26,6 +28,8 @@ import { SvgFigure } from "./SvgFigure";
 import { ArbreProbabilites } from "./ArbreProbabilites";
 import { QcmLecture, TrousLecture } from "./Qcm";
 import { SvgNiveaux } from "./SvgNiveaux";
+import { SvgOrdonnancement } from "./SvgOrdonnancement";
+import { SvgGraphe } from "./SvgGraphe";
 import { SvgNuage } from "./SvgNuage";
 import { SvgOptique } from "./SvgOptique";
 import { TableauAvancement } from "./TableauAvancement";
@@ -334,6 +338,18 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
       return <QcmLecture q={normaliserQcm(n.attrs)} examen={ctx.examen} />;
     case "trous":
       return <TrousLecture t={normaliserTrous(n.attrs)} examen={ctx.examen} />;
+    case "ordonnancement":
+      return (
+        <figure className="figure-ordonnancement">
+          <SvgOrdonnancement o={normaliserOrdo(n.attrs)} />
+        </figure>
+      );
+    case "graphe":
+      return (
+        <figure className="figure-graphe">
+          <SvgGraphe g={normaliserGraphe(n.attrs)} />
+        </figure>
+      );
     case "nuage":
       return (
         <figure className="figure-nuage">

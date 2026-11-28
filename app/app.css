@@ -764,6 +764,98 @@ svg.graphique {
   fill: var(--color-trace-0);
 }
 
+/* Ordonnancement (MPM, PERT) et graphes : reprend .graphique ; chemin critique et plus court chemin en trait épais. */
+.figure-ordonnancement,
+.figure-graphe {
+  margin: 1em 0;
+  text-align: center;
+}
+.figure-ordonnancement {
+  overflow-x: auto;
+}
+svg.ordonnancement {
+  max-width: 48rem;
+}
+.ordonnancement .noeud rect,
+.ordonnancement .noeud circle {
+  fill: var(--color-surface);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+.ordonnancement .noeud line {
+  stroke: var(--color-ink);
+  stroke-width: 1;
+}
+.ordonnancement .noeud.critique rect,
+.ordonnancement .noeud.critique circle {
+  stroke-width: 3;
+}
+.ordonnancement .code {
+  fill: var(--color-ink);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ordonnancement .date {
+  fill: var(--color-ink);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.ordonnancement .arc path {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: 1.3;
+}
+.ordonnancement .arc.critique path {
+  stroke: var(--color-ink);
+  stroke-width: 3;
+}
+.ordonnancement .arc.fictive path {
+  stroke-dasharray: 5 4;
+}
+.ordonnancement .etiquette-arc,
+.graphe .poids {
+  fill: var(--color-ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--color-surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.graphe .arete path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+.graphe .arete.chemin path {
+  stroke: var(--color-trace-0);
+  stroke-width: 4;
+}
+.graphe .pointe-chemin {
+  fill: var(--color-trace-0);
+}
+.graphe .sommet circle {
+  fill: var(--color-surface);
+  stroke: var(--color-ink);
+  stroke-width: 1.5;
+}
+.graphe .sommet.chemin circle {
+  stroke: var(--color-trace-0);
+  stroke-width: 3.5;
+}
+.graphe .sommet text {
+  fill: var(--color-ink);
+  font-weight: 700;
+}
+@media (max-width: 30rem) {
+  .ordonnancement .date,
+  .ordonnancement .etiquette-arc,
+  .graphe .poids {
+    font-size: 15px;
+  }
+}
+
 /* Niveaux d'énergie : reprend .graphique (axe, étiquettes), plus les niveaux et les transitions. */
 .figure-niveaux {
   margin: 1em 0;

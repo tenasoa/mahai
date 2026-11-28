@@ -15,6 +15,8 @@ export const BLOCS_DISPOSABLES = [
   "optique",
   "nuage",
   "niveaux",
+  "ordonnancement",
+  "graphe",
   "frise",
   "statistique",
   "carte",

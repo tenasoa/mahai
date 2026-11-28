@@ -38,6 +38,7 @@ import { DialogueCarte, type CarteEnCours } from "./DialogueCarte";
 import { DialogueFrise, type FriseEnCours } from "./DialogueFrise";
 import { DialogueNiveaux, type NiveauxEnCours } from "./DialogueNiveaux";
 import { DialogueQcm, DialogueTrous, type QcmEnCours, type TrousEnCours } from "./DialogueQcm";
+import { DialogueGrapheTheorie, DialogueOrdonnancement, type GrapheEnCours, type OrdoEnCours } from "./DialogueGraphes";
 import { DialogueNuage, type NuageEnCours } from "./DialogueNuage";
 import { DialogueOptique, type OptiqueEnCours } from "./DialogueOptique";
 import { DialogueProba, type ProbaEnCours } from "./DialogueProba";
@@ -45,6 +46,7 @@ import { DialogueStatistique, type StatistiqueEnCours } from "./DialogueStatisti
 import { CarteSujet, FriseSujet, StatistiqueSujet } from "./histoire";
 import { NiveauxSujet } from "./niveaux";
 import { QcmSujet, TrousSujet } from "./qcm";
+import { GrapheSujet, OrdonnancementSujet } from "./graphes";
 import { DispositionFigures } from "./disposition";
 import { NuageSujet } from "./nuage";
 import { OptiqueSujet } from "./optique";
@@ -110,6 +112,8 @@ export function EditeurRiche({
   const [niveaux, setNiveaux] = useState<NiveauxEnCours | null>(null);
   const [qcm, setQcm] = useState<QcmEnCours | null>(null);
   const [trous, setTrous] = useState<TrousEnCours | null>(null);
+  const [ordo, setOrdo] = useState<OrdoEnCours | null>(null);
+  const [grapheT, setGrapheT] = useState<GrapheEnCours | null>(null);
   const [avancement, setAvancement] = useState<AvancementEnCours | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [menu, setMenu] = useState<EtatMenu | null>(null);
@@ -176,6 +180,8 @@ export function EditeurRiche({
       NiveauxSujet.configure({ ouvrir: (attrs, pos) => setNiveaux({ attrs, pos }) }),
       QcmSujet.configure({ ouvrir: (attrs, pos) => setQcm({ attrs, pos }) }),
       TrousSujet.configure({ ouvrir: (attrs, pos) => setTrous({ attrs, pos }) }),
+      OrdonnancementSujet.configure({ ouvrir: (attrs, pos) => setOrdo({ attrs, pos }) }),
+      GrapheSujet.configure({ ouvrir: (attrs, pos) => setGrapheT({ attrs, pos }) }),
       DispositionFigures,
       AvancementSujet.configure({ ouvrir: (attrs, pos) => setAvancement({ attrs, pos }) }),
       VariationsSujet,
@@ -244,6 +250,8 @@ export function EditeurRiche({
         ouvrirNiveaux: () => setNiveaux({ attrs: null }),
         ouvrirQcm: () => setQcm({ attrs: null }),
         ouvrirTrous: () => setTrous({ attrs: null }),
+        ouvrirOrdonnancement: () => setOrdo({ attrs: null }),
+        ouvrirGraphe: () => setGrapheT({ attrs: null }),
         ouvrirAvancement: () => setAvancement({ attrs: null }),
       }
     : null;
@@ -492,6 +500,22 @@ export function EditeurRiche({
           setTrous(null);
         }}
         onFermer={() => setTrous(null)}
+      />
+      <DialogueOrdonnancement
+        ordo={ordo}
+        onValider={(o) => {
+          poserBloc("ordonnancement", o, ordo?.pos);
+          setOrdo(null);
+        }}
+        onFermer={() => setOrdo(null)}
+      />
+      <DialogueGrapheTheorie
+        graphe={grapheT}
+        onValider={(g) => {
+          poserBloc("graphe", g, grapheT?.pos);
+          setGrapheT(null);
+        }}
+        onFermer={() => setGrapheT(null)}
       />
       <DialogueProba
         proba={proba}
