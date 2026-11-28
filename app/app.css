@@ -681,6 +681,67 @@ svg.graphique {
   }
 }
 
+/* Nuage de points : reprend .graphique (axes, grille, droite), plus les croix et les points moyens. */
+.figure-nuage {
+  margin: 1em 0;
+  text-align: center;
+}
+.nuage .croix path {
+  fill: none;
+  stroke: var(--color-ink);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.nuage .point-creux {
+  fill: var(--color-surface);
+  stroke: var(--color-ink);
+  stroke-width: 1.6;
+}
+.nuage .equation,
+.nuage .lecture {
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.nuage .equation {
+  fill: var(--color-trace-0);
+}
+
+/* Niveaux d'énergie : reprend .graphique (axe, étiquettes), plus les niveaux et les transitions. */
+.figure-niveaux {
+  margin: 1em 0;
+  text-align: center;
+}
+.niveaux .niveau line {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+.niveaux .renvoi {
+  fill: none;
+  stroke: var(--color-ink-2);
+  stroke-width: 1;
+}
+.niveaux .nom-niveau {
+  fill: var(--color-ink);
+}
+.niveaux .transition {
+  stroke: var(--color-trace-0);
+  stroke-width: 2;
+}
+.niveaux .pointe-transition {
+  fill: var(--color-trace-0);
+}
+.niveaux .texte-transition {
+  fill: var(--color-trace-0);
+  font-style: normal;
+  font-weight: 600;
+}
+@media (max-width: 30rem) {
+  svg.niveaux {
+    font-size: 16px;
+  }
+}
+
 /* Figure de géométrie (lecture et éditeur) */
 .figure-geometrie {
   margin: 1em 0;
@@ -1641,4 +1702,86 @@ ul.liste-outil {
 }
 ul.liste-outil li {
   margin: 0;
+}
+
+/*
+ * Disposition des figures (app/lib/document/miseEnPage.ts) : largeur en % de la colonne
+ * (--taille), position centrée, à gauche, à droite, ou flottante avec le texte autour.
+ * Une figure sur le côté sans taille choisie prend la moitié de la colonne.
+ */
+/* Conteneur : la mise en page suit la largeur du document (aperçu « Téléphone » compris). */
+.rendu-document {
+  display: flow-root;
+  container-type: inline-size;
+}
+.rendu-document .exercice {
+  display: flow-root;
+}
+.contenu .disposee {
+  width: var(--taille, 100%);
+  margin-inline: auto;
+}
+.contenu .disposee[data-position="gauche"],
+.contenu .disposee[data-position="texte-gauche"] {
+  width: var(--taille, 50%);
+  margin-inline: 0 auto;
+}
+.contenu .disposee[data-position="droite"],
+.contenu .disposee[data-position="texte-droite"] {
+  width: var(--taille, 50%);
+  margin-inline: auto 0;
+}
+.contenu .disposee[data-position="texte-gauche"] {
+  float: left;
+  margin: 0.25em 1.25em 0.75em 0;
+}
+.contenu .disposee[data-position="texte-droite"] {
+  float: right;
+  margin: 0.25em 0 0.75em 1.25em;
+}
+/* La figure remplit la largeur choisie, au-delà de sa largeur maximale habituelle. */
+.contenu .disposee > figure,
+.contenu .disposee > .image-reperes {
+  margin: 0;
+}
+.contenu .disposee > img,
+.contenu .disposee > figure > svg,
+.contenu .disposee > figure > div > svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+/*
+ * Sur téléphone, la colonne est trop étroite pour faire couler le texte autour : les dessins
+ * reprennent toute la largeur (leurs textes restent lisibles), les photos au moins 70 %.
+ */
+@container (max-width: 30rem) {
+  .contenu .disposee[data-position] {
+    float: none;
+    width: 100%;
+    margin-block: 0;
+  }
+  .contenu .disposee[data-position]:has(> img, > .image-reperes) {
+    width: max(var(--taille, 50%), 70%);
+  }
+  .contenu .disposee[data-position^="texte"] {
+    margin-inline: auto;
+  }
+}
+
+/* Dans l'éditeur : la figure prend sa largeur et sa position dans la carte du bloc. */
+.editeur-sujet .disposee-editeur > .bloc-outil > :not(.entete-bloc) {
+  width: var(--taille, 100%);
+  margin-inline: auto;
+}
+.editeur-sujet .disposee-editeur:is([data-position="gauche"], [data-position="texte-gauche"]) > .bloc-outil > :not(.entete-bloc) {
+  width: var(--taille, 50%);
+  margin-inline: 0 auto;
+}
+.editeur-sujet .disposee-editeur:is([data-position="droite"], [data-position="texte-droite"]) > .bloc-outil > :not(.entete-bloc) {
+  width: var(--taille, 50%);
+  margin-inline: auto 0;
+}
+.editeur-sujet .disposee-editeur > .bloc-outil > :not(.entete-bloc) :is(svg, img) {
+  max-width: 100%;
 }

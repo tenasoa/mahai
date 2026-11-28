@@ -21,6 +21,8 @@ export const OUTILS = [
   { id: "avancement", nom: "Tableau d'avancement", aide: "Réaction chimique, x max, réactif limitant" },
   { id: "probabilites", nom: "Arbre de probabilités", aide: "Épreuves successives, probabilités des issues" },
   { id: "optique", nom: "Optique", aide: "Lentilles minces : objet, image, foyers et rayons" },
+  { id: "niveaux", nom: "Niveaux d'énergie", aide: "Atome : niveaux, transitions émission ou absorption, λ" },
+  { id: "nuage", nom: "Nuage de points", aide: "Série double, point moyen, droite de Mayer ou des moindres carrés" },
   { id: "frise", nom: "Frise chronologique", aide: "Périodes et événements datés" },
   { id: "statistique", nom: "Diagramme statistique", aide: "Barres, courbe, secteurs, pyramide des âges, ombrothermique" },
   { id: "carte", nom: "Carte à légender", aide: "Croquis : zones, lignes, flèches, lieux et légende" },

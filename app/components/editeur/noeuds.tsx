@@ -8,6 +8,9 @@ import {
   type ReactNodeViewProps,
 } from "@tiptap/react";
 
+import { estDisposable } from "~/lib/document/miseEnPage";
+import { BoutonDisposition } from "./disposition";
+
 /**
  * Blocs de structure d'un sujet : Exercice → Question → Sous-question, avec barème.
  * Numérotation automatique en CSS (compteurs), déplacement par la poignée ou les flèches.
@@ -51,6 +54,7 @@ export function Commandes({
     "inline-flex size-9 items-center justify-center rounded-full text-sm font-bold text-ink-2 hover:bg-line";
   return (
     <span className="flex items-center gap-0.5" contentEditable={false}>
+      {estDisposable(props.node.type.name) ? <BoutonDisposition props={props} /> : null}
       <button
         type="button"
         className={bouton}

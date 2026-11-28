@@ -1,10 +1,13 @@
-import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { chargerColoration, dessinerChronogramme, dessinerDiagramme } from "~/lib/document/charger.client";
 import { normaliserKarnaugh } from "~/lib/document/karnaugh";
 import { normaliserAvancement } from "~/lib/document/avancement";
 import { normaliserCarte } from "~/lib/document/carte";
 import { normaliserFrise } from "~/lib/document/frise";
+import { estDisposable, estDisposee, normaliserMiseEnPage } from "~/lib/document/miseEnPage";
+import { normaliserNiveaux } from "~/lib/document/niveaux";
+import { normaliserNuage } from "~/lib/document/nuage";
 import { normaliserOptique } from "~/lib/document/optique";
 import { normaliserProba } from "~/lib/document/probabilites";
 import { normaliserFigure } from "~/lib/document/geometrie";
@@ -20,6 +23,8 @@ import { ImageReperes } from "./ImageReperes";
 import { Molecule } from "./Molecule";
 import { SvgFigure } from "./SvgFigure";
 import { ArbreProbabilites } from "./ArbreProbabilites";
+import { SvgNiveaux } from "./SvgNiveaux";
+import { SvgNuage } from "./SvgNuage";
 import { SvgOptique } from "./SvgOptique";
 import { TableauAvancement } from "./TableauAvancement";
 import { CarteDessin } from "./CarteDessin";
@@ -137,8 +142,20 @@ function enfants(n: Noeud, parent: Contexte): ReactNode {
     } else {
       rendu = noeud(e, ctx, i);
     }
-    return <Fragment key={i}>{rendu}</Fragment>;
+    return <Fragment key={i}>{dispose(e, rendu)}</Fragment>;
   });
+}
+
+/** Figure dont la largeur ou la position a été choisie : enveloppée pour la mise en page (app.css). */
+function dispose(n: Noeud, rendu: ReactNode): ReactNode {
+  if (!estDisposable(n.type)) return rendu;
+  const m = normaliserMiseEnPage(n.attrs);
+  if (!estDisposee(m)) return rendu;
+  return (
+    <div className="disposee" data-position={m.position} style={m.taille !== null ? ({ "--taille": `${m.taille}%` } as CSSProperties) : undefined}>
+      {rendu}
+    </div>
+  );
 }
 
 function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
@@ -301,6 +318,18 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
       return (
         <figure className="figure-optique">
           <SvgOptique o={normaliserOptique(n.attrs)} />
+        </figure>
+      );
+    case "niveaux":
+      return (
+        <figure className="figure-niveaux">
+          <SvgNiveaux o={normaliserNiveaux(n.attrs)} />
+        </figure>
+      );
+    case "nuage":
+      return (
+        <figure className="figure-nuage">
+          <SvgNuage o={normaliserNuage(n.attrs)} />
         </figure>
       );
     case "probabilites":
@@ -513,7 +542,7 @@ export function RenduDocument({
   // Rendu synchrone : les notes sont collectées pendant le parcours, puis listées à la fin.
   const corps = noeud(doc, { profondeurQuestion: 0, serie, series, compteurs, ancre, racine: false, chemin: null }, 0);
   return (
-    <div className={`contenu ${className}`}>
+    <div className={`contenu rendu-document ${className}`}>
       {corps}
       {compteurs.notes.length > 0 ? (
         <ol className="notes" aria-label="Notes">

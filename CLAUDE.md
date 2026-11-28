@@ -65,7 +65,7 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   en deux colonnes) ; l'éditeur de sujet prend toute la largeur (`handle.large`).
 - Outils de l'éditeur (`app/lib/document/outils.ts`) : image, document numéroté, encadré, note,
   extrait, chimie, code, algorithme, diagramme, schéma, chronogramme, logique, graphique,
-  géométrie, probabilités, avancement, optique, variations, molécule, génétique, frise, statistique, carte. Profil par matière (`matiere.outils`, `null` = tous)
+  géométrie, probabilités, avancement, optique, niveaux, variations, nuage, molécule, génétique, frise, statistique, carte. Profil par matière (`matiere.outils`, `null` = tous)
   réglé dans `/admin/listes` ; menu « / » et bouton « Insérer… » (`app/components/editeur/commandes.tsx`).
 - Images : bucket R2 `MEDIAS` (clés `m/<uuid>.<ext>`), envoi par `/admin/medias` (type vérifié par
   les premiers octets, 5 Mo max., compressées en WebP dans le navigateur), lecture par `/medias/*`.
@@ -98,6 +98,24 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   conjugaison, en chaîne d'une lentille à l'autre ; rayons de construction suivis à travers
   toutes les lentilles, prolongements virtuels en pointillés. Le dialogue affiche OA', γ et la
   nature de l'image pour le corrigé.
+- Nuage de points (nœud `nuage`, `app/lib/document/nuage.ts`, dessin `SvgNuage` sur le serveur,
+  dialogue `DialogueNuage`) : série double saisie comme le tableau de l'énoncé, point moyen G,
+  droite de Mayer (G₁, G₂ : groupes dans l'ordre du tableau, la moitié par défaut) ou des moindres
+  carrés (variances divisées par n), estimation lue en pointillés, origine du repère imposée. Le
+  dialogue affiche moyennes, variances, covariance, r et l'équation pour le corrigé.
+- Niveaux d'énergie (nœud `niveaux`, `app/lib/document/niveaux.ts`, dessin `SvgNiveaux` sur le
+  serveur, dialogue `DialogueNiveaux`) : niveaux En en eV (noms avec indices « E_1 »), échelle
+  proportionnelle ou niveaux également espacés, étiquettes écartées quand les niveaux sont
+  proches ; transitions fléchées (émission vers le bas, absorption vers le haut) portant leur
+  texte ou λ = hc / ΔE, calculée avec les constantes h, c et 1 eV de l'énoncé. Le dialogue
+  donne ΔE, λ, ν et le domaine (UV, visible, IR) pour le corrigé.
+- Disposition des figures (`app/lib/document/miseEnPage.ts`) : attributs `taille` (% de la
+  colonne) et `position` (centrée, gauche, droite, texte autour à gauche ou à droite) communs aux
+  images et aux blocs dessinés (`BLOCS_DISPOSABLES`), gardés par `nettoyerDocument` seulement
+  quand ils changent quelque chose. Éditeur : extension `DispositionFigures` (attributs globaux
+  et décoration) et bouton « Disposition » dans l'en-tête du bloc (`disposition.tsx`). Lecture :
+  `RenduDocument` enveloppe la figure dans `.disposee` ; requête de conteneur sur
+  `.rendu-document` : sous 30rem, pas de texte autour et les dessins en pleine largeur.
 - Tableau d'avancement (nœud `avancement`, `app/lib/document/avancement.ts`, `TableauAvancement`) :
   équation en mhchem, quantités initiales saisies (nombre, notation scientifique, symbole,
   « excès », vide) ; lignes « en cours » et « état final », x_max et réactif limitant déduits,

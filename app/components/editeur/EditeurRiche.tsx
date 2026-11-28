@@ -36,10 +36,15 @@ import { DialogueFigure, type FigureEnCours } from "./DialogueFigure";
 import { DialogueAvancement, type AvancementEnCours } from "./DialogueAvancement";
 import { DialogueCarte, type CarteEnCours } from "./DialogueCarte";
 import { DialogueFrise, type FriseEnCours } from "./DialogueFrise";
+import { DialogueNiveaux, type NiveauxEnCours } from "./DialogueNiveaux";
+import { DialogueNuage, type NuageEnCours } from "./DialogueNuage";
 import { DialogueOptique, type OptiqueEnCours } from "./DialogueOptique";
 import { DialogueProba, type ProbaEnCours } from "./DialogueProba";
 import { DialogueStatistique, type StatistiqueEnCours } from "./DialogueStatistique";
 import { CarteSujet, FriseSujet, StatistiqueSujet } from "./histoire";
+import { NiveauxSujet } from "./niveaux";
+import { DispositionFigures } from "./disposition";
+import { NuageSujet } from "./nuage";
 import { OptiqueSujet } from "./optique";
 import { ProbabilitesSujet } from "./probabilites";
 import { AvancementSujet } from "./avancement";
@@ -99,6 +104,8 @@ export function EditeurRiche({
   const [carte, setCarte] = useState<CarteEnCours | null>(null);
   const [proba, setProba] = useState<ProbaEnCours | null>(null);
   const [optique, setOptique] = useState<OptiqueEnCours | null>(null);
+  const [nuage, setNuage] = useState<NuageEnCours | null>(null);
+  const [niveaux, setNiveaux] = useState<NiveauxEnCours | null>(null);
   const [avancement, setAvancement] = useState<AvancementEnCours | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   const [menu, setMenu] = useState<EtatMenu | null>(null);
@@ -161,6 +168,9 @@ export function EditeurRiche({
       CarteSujet.configure({ ouvrir: (attrs, pos) => setCarte({ attrs, pos }) }),
       ProbabilitesSujet.configure({ ouvrir: (attrs, pos) => setProba({ attrs, pos }) }),
       OptiqueSujet.configure({ ouvrir: (attrs, pos) => setOptique({ attrs, pos }) }),
+      NuageSujet.configure({ ouvrir: (attrs, pos) => setNuage({ attrs, pos }) }),
+      NiveauxSujet.configure({ ouvrir: (attrs, pos) => setNiveaux({ attrs, pos }) }),
+      DispositionFigures,
       AvancementSujet.configure({ ouvrir: (attrs, pos) => setAvancement({ attrs, pos }) }),
       VariationsSujet,
       MoleculeSujet,
@@ -224,6 +234,8 @@ export function EditeurRiche({
         ouvrirCarte: () => setCarte({ attrs: null }),
         ouvrirProba: () => setProba({ attrs: null }),
         ouvrirOptique: () => setOptique({ attrs: null }),
+        ouvrirNuage: () => setNuage({ attrs: null }),
+        ouvrirNiveaux: () => setNiveaux({ attrs: null }),
         ouvrirAvancement: () => setAvancement({ attrs: null }),
       }
     : null;
@@ -309,7 +321,8 @@ export function EditeurRiche({
       editor
         .chain()
         .command(({ tr }) => {
-          if (tr.doc.nodeAt(pos)?.type.name === "graphique") tr.setNodeMarkup(pos, undefined, g);
+          const ancien = tr.doc.nodeAt(pos);
+          if (ancien?.type.name === "graphique") tr.setNodeMarkup(pos, undefined, { ...g, taille: ancien.attrs.taille, position: ancien.attrs.position });
           return true;
         })
         .run();
@@ -326,7 +339,9 @@ export function EditeurRiche({
       editor
         .chain()
         .command(({ tr }) => {
-          if (tr.doc.nodeAt(pos)?.type.name === type) tr.setNodeMarkup(pos, undefined, attrs);
+          const ancien = tr.doc.nodeAt(pos);
+          // Garde la taille et la position choisies pour la figure.
+          if (ancien?.type.name === type) tr.setNodeMarkup(pos, undefined, { ...attrs, taille: ancien.attrs.taille, position: ancien.attrs.position });
           return true;
         })
         .run();
@@ -437,6 +452,22 @@ export function EditeurRiche({
           setOptique(null);
         }}
         onFermer={() => setOptique(null)}
+      />
+      <DialogueNuage
+        nuage={nuage}
+        onValider={(o) => {
+          poserBloc("nuage", o, nuage?.pos);
+          setNuage(null);
+        }}
+        onFermer={() => setNuage(null)}
+      />
+      <DialogueNiveaux
+        niveaux={niveaux}
+        onValider={(o) => {
+          poserBloc("niveaux", o, niveaux?.pos);
+          setNiveaux(null);
+        }}
+        onFermer={() => setNiveaux(null)}
       />
       <DialogueProba
         proba={proba}

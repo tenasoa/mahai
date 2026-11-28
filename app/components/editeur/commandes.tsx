@@ -29,6 +29,8 @@ export type ContexteCommande = {
   ouvrirCarte: () => void;
   ouvrirProba: () => void;
   ouvrirOptique: () => void;
+  ouvrirNuage: () => void;
+  ouvrirNiveaux: () => void;
   ouvrirAvancement: () => void;
 };
 
@@ -70,6 +72,8 @@ export const COMMANDES: Commande[] = [
   { id: "geometrie", titre: "Figure de géométrie", aide: "Triangle, cercle, constructions, codage", motsCles: "geometrie triangle cercle polygone angle droite segment milieu hauteur mediane thales pythagore parallelogramme", outil: "geometrie", executer: ({ ouvrirFigure }) => ouvrirFigure() },
   { id: "avancement", titre: "Tableau d'avancement", aide: "Réaction chimique, x max, réactif limitant", motsCles: "chimie avancement reaction reactif limitant quantite matiere mol xmax stoechiometrie", outil: "avancement", executer: ({ ouvrirAvancement }) => ouvrirAvancement() },
   { id: "optique", titre: "Optique", aide: "Lentilles, objet, image et rayons", motsCles: "physique optique lentille convergente divergente foyer image objet rayon loupe lunette microscope conjugaison grandissement", outil: "optique", executer: ({ ouvrirOptique }) => ouvrirOptique() },
+  { id: "niveaux", titre: "Niveaux d'énergie", aide: "Atome : niveaux, transitions, longueurs d'onde", motsCles: "physique atome hydrogene niveaux energie quantification transition emission absorption photon spectre raie longueur onde frequence lyman balmer paschen ev ionisation", outil: "niveaux", executer: ({ ouvrirNiveaux }) => ouvrirNiveaux() },
+  { id: "nuage", titre: "Nuage de points", aide: "Point moyen, droite de Mayer ou des moindres carrés", motsCles: "maths statistique deux variables serie double nuage points point moyen ajustement affine droite regression mayer moindres carres correlation covariance estimation", outil: "nuage", executer: ({ ouvrirNuage }) => ouvrirNuage() },
   { id: "probabilites", titre: "Arbre de probabilités", aide: "Épreuves successives, issues", motsCles: "maths probabilite arbre pondere evenement issue conditionnelle", outil: "probabilites", executer: ({ ouvrirProba }) => ouvrirProba() },
   { id: "frise", titre: "Frise chronologique", aide: "Périodes et événements datés", motsCles: "histoire chronologie dates periode evenement siecle", outil: "frise", executer: ({ ouvrirFrise }) => ouvrirFrise() },
   { id: "statistique", titre: "Diagramme statistique", aide: "Barres, courbe, secteurs, pyramide, ombrothermique", motsCles: "geographie histogramme barres camembert secteurs pyramide ages population climat ombrothermique courbe evolution", outil: "statistique", executer: ({ ouvrirStatistique }) => ouvrirStatistique() },

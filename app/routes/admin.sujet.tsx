@@ -241,13 +241,15 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
               <legend className="mb-1.5 text-sm font-medium">
                 Séries concernées, avec leur coefficient
               </legend>
-              <ul className="flex flex-col gap-2">
+              {/* En ligne tant que la place le permet ; le coefficient vient dans la pastille de la série cochée. */}
+              <ul className="flex flex-wrap gap-2">
                 {seriesExamen.map((s) => {
                   const coche = cochees.includes(s.id);
                   const coef = sujet?.series.find((x) => x.serieId === s.id)?.coefficient;
                   return (
-                    <li key={s.id} className="flex flex-wrap items-center gap-3">
-                      <label className="flex min-h-12 min-w-28 items-center gap-2.5 rounded-full border-2 border-line px-4">
+                    <li key={s.id} className="flex flex-col gap-1">
+                      <div className={`flex min-h-12 items-center gap-1 rounded-full border-2 pl-4 ${coche ? "border-ink pr-1.5" : "border-line pr-4"}`}>
+                      <label className="flex min-h-11 items-center gap-2.5">
                         <input
                           type="checkbox"
                           name="series"
@@ -263,8 +265,8 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
                         Série {s.nom}
                       </label>
                       {coche ? (
-                        <label className="flex items-center gap-2 text-sm">
-                          Coefficient
+                        <label className="ml-2 flex items-center gap-1.5 border-l-2 border-line pl-2.5 text-sm text-muted">
+                          Coef.
                           <input
                             name={`coefficient-${s.id}`}
                             type="number"
@@ -272,12 +274,14 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
                             max={20}
                             inputMode="numeric"
                             defaultValue={coef ?? undefined}
-                            className="h-12 w-20 rounded-full border-2 border-control bg-soft px-3 text-center"
+                            aria-label={`Coefficient en série ${s.nom}`}
+                            className="h-9 w-14 rounded-full border-2 border-control bg-soft px-2 text-center text-base text-ink"
                           />
                         </label>
                       ) : null}
+                      </div>
                       {erreurs[`coefficient-${s.id}`] ? (
-                        <span className="text-sm">{erreurs[`coefficient-${s.id}`]}</span>
+                        <span className="px-4 text-sm">{erreurs[`coefficient-${s.id}`]}</span>
                       ) : null}
                     </li>
                   );
