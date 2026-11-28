@@ -5,6 +5,7 @@ import type { Route } from "./+types/profil";
 import { Button, ButtonLink } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { FormError, FormSucces } from "~/components/ui/Field";
+import { Icon } from "~/components/ui/Icon";
 import { lireErreur } from "~/lib/auth/erreurs";
 import { appelerAuth, getSession, requireSession } from "~/lib/auth/session.server";
 import { emailActif } from "~/lib/email/email.server";
@@ -35,6 +36,7 @@ export async function loader({ request }: Route.LoaderArgs) {
       name,
       email,
       role: LIBELLES_ROLE[role ?? "eleve"] ?? "Élève",
+      editeur: role === "admin" || role === "moderateur",
       // On ne propose de confirmer l'email que si l'envoi est possible.
       aConfirmer: !emailVerified && emailActif(),
     },
@@ -267,6 +269,17 @@ export default function Profil({ loaderData, actionData }: Route.ComponentProps)
               <dd className="font-medium">{utilisateur.role}</dd>
             </div>
           </dl>
+          {/* Sur ordinateur, le lien est dans la barre latérale. */}
+          {utilisateur.editeur ? (
+            <Link
+              to="/admin/sujets"
+              className="flex min-h-14 items-center gap-3 rounded-card border-2 border-line px-5 font-medium hover:border-control lg:hidden"
+            >
+              <Icon name="admin" size={20} />
+              <span className="flex-1">Administration</span>
+              <Icon name="suivant" size={20} />
+            </Link>
+          ) : null}
           <SurCetAppareil />
           {deconnexion("lg:hidden")}
         </div>
