@@ -208,15 +208,16 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
 - **React Router 8** en mode framework, rendu serveur, sur **Cloudflare Workers** via
   `@cloudflare/vite-plugin`. Point d'entrée du Worker : `workers/app.ts`.
 - Routes déclarées dans `app/routes.ts`. `routes/_app.tsx` est la coquille : en-tête et navigation
-  du bas sur téléphone, barre latérale (`BarreLaterale`) dès 1024 px. Une route choisit sa largeur
-  sur ordinateur par `export const handle: MiseEnPage = { large, rail }` ; le mobile ne change pas
+  du bas sur téléphone, barre du haut (`BarreHaute` : menu centré, récents et compte à droite) dès
+  1024 px. Une route choisit sa largeur sur ordinateur par `export const handle: MiseEnPage =
+  { large, pleine }` (`pleine` : éditeur de sujet, jusqu'à 120rem) ; le mobile ne change pas
   (les blocs propres à l'ordinateur sont en `hidden lg:…`). Les routes `api.*` sont des routes de
   ressource (JSON), par exemple `api/apercu/:slug` pour l'aperçu du catalogue.
 - Plan d'un énoncé (`app/lib/document/plan.ts`) : sommaire de lecture, aperçu du catalogue et plan
   de l'éditeur ; `RenduDocument` pose les mêmes ancres avec `ancre="enonce"`.
 - Préférences de lecture gardées dans le navigateur (`lireLocal` / `ecrireLocal`,
   `app/lib/clavier.ts`) : corrigé à côté, mode examen en cours, notes personnelles, sujets
-  récents de la barre latérale (`app/lib/recents.ts`). Le profil les résume (« Sur cet appareil »)
+  récents du menu « Récents » de la barre du haut (`app/lib/recents.ts`). Le profil les résume (« Sur cet appareil »)
   et permet de les effacer.
 - Matières : couleur et pictogramme (`matiere.icone`, liste fermée `app/lib/pictogrammes.ts`,
   tracés dans `app/components/ui/Pictogramme.tsx`) ; `TuileMatiere` pour les petites tuiles.

@@ -21,7 +21,7 @@ import { creerTelechargement } from "~/lib/telechargement/telechargement.server"
 /** « Maths » → « maths », mais un sigle (SVT, POO) garde ses majuscules. */
 const enMinuscule = (nom: string) => (/^\p{Lu}\p{Ll}/u.test(nom) ? nom[0]!.toLocaleLowerCase("fr") + nom.slice(1) : nom);
 
-export const handle: MiseEnPage = { large: true, rail: true };
+export const handle: MiseEnPage = { large: true };
 
 export async function loader({ request, params }: Route.LoaderArgs) {
   const db = getDb();

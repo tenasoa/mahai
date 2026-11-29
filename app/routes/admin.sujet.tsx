@@ -41,7 +41,8 @@ import { totalPoints, type Noeud } from "~/lib/document/nettoyer";
 import { planDocument, pts } from "~/lib/document/plan";
 import { ecrireLocal, lireLocal } from "~/lib/clavier";
 
-export const handle = { large: true };
+// Toute la largeur de l'écran : la place va à l'éditeur.
+export const handle = { large: true, pleine: true };
 
 /**
  * Création et modification d'un sujet. La même route sert à l'admin (/admin/sujets/nouveau,
@@ -333,7 +334,7 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
 
         <div
           className={`flex flex-col gap-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:items-start lg:gap-6 ${
-            apercu ? "xl:grid-cols-[12rem_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,26rem)]" : ""
+            apercu ? "xl:grid-cols-[11rem_minmax(0,1fr)_minmax(0,22rem)] 2xl:grid-cols-[13rem_minmax(0,1fr)_minmax(0,26rem)]" : ""
           }`}
         >
         <PlanEditeur doc={enonceDiffere} series={seriesChoisies} />
