@@ -16,6 +16,7 @@ export default [
     route("contribuer/nouveau", "routes/admin.sujet.tsx", { id: "contribuer-nouveau" }),
     route("contribuer/:id", "routes/admin.sujet.tsx", { id: "contribuer-sujet" }),
     route("profil", "routes/profil.tsx"),
+    route("aide/editeur", "routes/aide.editeur.tsx"),
   ]),
   layout("routes/_auth.tsx", [
     route("connexion", "routes/connexion.tsx"),

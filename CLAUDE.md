@@ -85,6 +85,13 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   extrait, chimie, code, algorithme, diagramme, schéma, chronogramme, logique, graphique,
   géométrie, probabilités, avancement, optique, niveaux, variations, nuage, graphes, molécule, génétique, frise, statistique, carte. Profil par matière (`matiere.outils`, `null` = tous)
   réglé dans `/admin/listes` ; menu « / » et bouton « Insérer… » (`app/components/editeur/commandes.tsx`).
+- Aide de l'éditeur (`/aide/editeur`, publique, lien « Aide » de l'admin et bas du panneau
+  « Insérer… ») : une fiche par outil dans `app/lib/aide/editeur.ts` (usage, commandes, champs
+  du dialogue, pièges, exemples), filtre `?matiere=` d'après le profil. Les exemples sont des
+  documents TipTap passés par `nettoyerDocument` et dessinés par `RenduDocument`, présentés comme
+  démonstrations (valeurs fictives dites telles) ; images de démonstration dans `public/exemples/`
+  (clés factices au format R2, prop `medias` de `RenduDocument`). Ajouter un outil ou une commande
+  = ajouter sa fiche, sinon `editeur.test.ts` échoue (titres des commandes vérifiés aussi).
 - Images : bucket R2 `MEDIAS` (clés `m/<uuid>.<ext>`), envoi par `/admin/medias` (type vérifié par
   les premiers octets, 5 Mo max., compressées en WebP dans le navigateur), lecture par `/medias/*`.
   `/admin/images` repère les images citées par aucun sujet (brouillons compris) et les supprime

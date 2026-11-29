@@ -65,6 +65,9 @@ export default function Admin({ loaderData }: Route.ComponentProps) {
           <NavLink to="/admin/telechargements" className={lien}>
             Téléchargements
           </NavLink>
+          <NavLink to="/aide/editeur" className={lien}>
+            Aide
+          </NavLink>
         </nav>
       </header>
       <main className={`mx-auto flex ${largeur} flex-col gap-5 px-5 pt-2 pb-20`}>

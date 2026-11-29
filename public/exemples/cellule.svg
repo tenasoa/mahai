@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 320" width="480" height="320">
+  <title>Cellule végétale (dessin de démonstration)</title>
+  <rect width="480" height="320" fill="#fff"/>
+  <rect x="30" y="24" width="420" height="272" rx="18" fill="none" stroke="#222" stroke-width="12"/>
+  <rect x="44" y="38" width="392" height="244" rx="12" fill="#f4f4f4" stroke="#555" stroke-width="2"/>
+  <ellipse cx="298" cy="176" rx="118" ry="86" fill="#fff" stroke="#444" stroke-width="3"/>
+  <circle cx="158" cy="122" r="34" fill="#ddd" stroke="#222" stroke-width="3"/>
+  <circle cx="166" cy="116" r="9" fill="#888"/>
+  <g fill="#bbb" stroke="#444" stroke-width="1.5">
+    <ellipse cx="96" cy="230" rx="16" ry="9"/>
+    <ellipse cx="140" cy="250" rx="16" ry="9"/>
+    <ellipse cx="400" cy="70" rx="16" ry="9"/>
+    <ellipse cx="90" cy="80" rx="16" ry="9"/>
+  </g>
+</svg>

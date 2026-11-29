@@ -132,6 +132,8 @@ type Contexte = {
   chemin: string | null;
   /** Mode examen : pas de vérification des QCM ni des textes à trous. */
   examen: boolean;
+  /** Adresse d'une image d'après sa clé R2 (`urlMedia`, sauf démonstrations de l'aide). */
+  media: (cle: string) => string;
 };
 
 const texteDe = (n: Noeud): string =>
@@ -207,7 +209,7 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
       if (reperes.length) {
         return (
           <ImageReperes
-            src={urlMedia(String(n.attrs?.cle))}
+            src={ctx.media(String(n.attrs?.cle))}
             alt={String(n.attrs?.alt ?? "")}
             largeur={largeur}
             hauteur={hauteur}
@@ -217,7 +219,7 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
       }
       return (
         <img
-          src={urlMedia(String(n.attrs?.cle))}
+          src={ctx.media(String(n.attrs?.cle))}
           alt={String(n.attrs?.alt ?? "")}
           width={largeur}
           height={hauteur}
@@ -288,7 +290,7 @@ function noeud(n: Noeud, ctx: Contexte, index: number): ReactNode {
       const hauteur = Number(n.attrs?.hauteur) || undefined;
       return (
         <img
-          src={urlMedia(String(n.attrs?.cle))}
+          src={ctx.media(String(n.attrs?.cle))}
           alt={String(n.attrs?.alt ?? "") || "Schéma"}
           width={largeur}
           height={hauteur}
@@ -554,6 +556,7 @@ export function RenduDocument({
   className = "",
   ancre = null,
   examen = false,
+  medias,
 }: {
   doc: Noeud;
   serie?: string | null;
@@ -563,11 +566,13 @@ export function RenduDocument({
   ancre?: string | null;
   /** Mode examen : l'élève ne peut pas vérifier ses réponses aux QCM. */
   examen?: boolean;
+  /** Images servies ailleurs que par R2 (exemples de la page d'aide) : clé → adresse. */
+  medias?: Record<string, string>;
 }) {
   const prefixe = `n${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const compteurs = { documents: 0, notes: [] as string[], prefixe, parties: 0 };
   // Rendu synchrone : les notes sont collectées pendant le parcours, puis listées à la fin.
-  const corps = noeud(doc, { profondeurQuestion: 0, serie, series, compteurs, ancre, racine: false, chemin: null, examen }, 0);
+  const corps = noeud(doc, { profondeurQuestion: 0, serie, series, compteurs, ancre, racine: false, chemin: null, examen, media: (cle) => medias?.[cle] ?? urlMedia(cle) }, 0);
   return (
     <div className={`contenu rendu-document ${className}`}>
       {corps}

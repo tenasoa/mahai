@@ -397,6 +397,15 @@ export function EditeurRiche({
             {panneau ? (
               <div className="absolute top-full right-2 z-20 mt-1 w-72 rounded-2xl border-2 border-line bg-surface p-1.5">
                 <ListeCommandes commandes={commandesDisponibles(outils)} actif={-1} onChoisir={executer} />
+                {/* Nouvel onglet : le sujet en cours de saisie reste ouvert. */}
+                <a
+                  href="/aide/editeur"
+                  target="_blank"
+                  rel="noopener"
+                  className="mt-1 flex min-h-10 items-center border-t-2 border-line px-3 pt-1.5 text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
+                >
+                  Guide des outils, avec exemples
+                </a>
               </div>
             ) : null}
           </div>

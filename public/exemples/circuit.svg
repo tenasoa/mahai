@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" width="480" height="300">
+  <title>Circuit série (dessin de démonstration)</title>
+  <rect width="480" height="300" fill="#fff"/>
+  <g fill="none" stroke="#222" stroke-width="3" stroke-linecap="round">
+    <path d="M60 150 V60 H170 M230 60 H420 V110 M420 190 V240 H300 M220 240 H60 V170"/>
+    <!-- Générateur -->
+    <path d="M40 150 H80 M50 168 H70"/>
+    <!-- Interrupteur ouvert -->
+    <circle cx="172" cy="60" r="3" fill="#222"/>
+    <path d="M172 60 L222 40"/>
+    <circle cx="228" cy="60" r="3" fill="#222"/>
+    <!-- Résistance -->
+    <rect x="400" y="110" width="40" height="80" fill="#fff"/>
+    <!-- Lampe -->
+    <circle cx="260" cy="240" r="40" fill="#fff"/>
+    <path d="M232 212 L288 268 M288 212 L232 268"/>
+  </g>
+  <g font-family="sans-serif" font-size="22" fill="#222">
+    <text x="88" y="146">+</text>
+    <text x="18" y="200">G</text>
+    <text x="186" y="30">K</text>
+    <text x="452" y="158">R</text>
+    <text x="250" y="304" dy="-12">L</text>
+  </g>
+</svg>
