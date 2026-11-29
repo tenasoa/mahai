@@ -60,6 +60,18 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
   `etablissement`, réglée dans `/admin/listes`) et « Sujets libres » (sujets de source
   `contributeur`). Elles passent dans le paramètre `examen` (`?examen=etablissements|libres`,
   filtre `rubrique`) ; ces deux identifiants sont refusés comme nom d'examen.
+- Espace contributeur (`/contribuer`, `app/lib/catalogue/contribution*.ts`) : les rôles
+  `contributeur` et `etablissement` (et modérateur, admin) écrivent leurs sujets avec le même
+  éditeur que l'admin (`admin.sujet.tsx` sert aussi `/contribuer/nouveau` et `/contribuer/:id`,
+  mode choisi par l'URL ; l'auteur n'ouvre que ses sujets). Source imposée (`sourceAuteur`).
+  Le sujet reste `brouillon` ; `sujet.moderation` vaut `soumis` (attend un modérateur, plus
+  modifiable par l'auteur, qui peut le « reprendre ») ou `renvoye` (avec `note_moderation`).
+  Relecture dans `/admin/moderation` ; « Enregistrer et publier » efface la relecture. Les
+  brouillons non soumis d'un contributeur n'apparaissent pas dans `/admin/sujets`. Devenir
+  contributeur : demande depuis le profil (table `demande_contributeur`), acceptée ou refusée par
+  un admin dans `/admin/contributeurs`, qui change aussi les rôles élève / contributeur /
+  établissement (jamais modérateur ni admin). L'envoi d'images (`/admin/medias`) est ouvert aux
+  auteurs.
 - Tout document reçu passe par `nettoyerDocument` (`app/lib/document/nettoyer.ts`, liste blanche de
   nœuds, marques et attributs) avant l'enregistrement. Ajouter un nœud = l'ajouter là, dans
   `RenduDocument` (lecture élève, sans TipTap) et dans l'éditeur (`app/components/editeur/`).

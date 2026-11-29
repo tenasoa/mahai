@@ -8,6 +8,8 @@ import { getDb } from "~/db/db.server";
 import { requireEditeur } from "~/lib/auth/session.server";
 import { chargerListes, sujetsAdmin } from "~/lib/catalogue/catalogue.server";
 import { normaliser } from "~/lib/contenu/texte";
+import { ETATS, etatSujet } from "~/lib/catalogue/contribution";
+import type { Moderation } from "~/db/schema";
 
 const STATUTS = [
   { id: "", nom: "Tous" },
@@ -48,12 +50,10 @@ const date = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", 
 
 const champ = "h-11 min-w-0 rounded-full border-2 border-control bg-soft px-4 text-base outline-none focus:border-ink";
 
-function Statut({ publie }: { publie: boolean }) {
-  return (
-    <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${publie ? "bg-juste" : "bg-soft text-ink-2"}`}>
-      {publie ? "Publié" : "Brouillon"}
-    </span>
-  );
+function Statut({ s }: { s: { statut: string; moderation: Moderation | null } }) {
+  const etat = etatSujet(s);
+  const fond = etat === "publie" ? "bg-juste" : etat === "soumis" ? "bg-a-revoir" : "bg-soft text-ink-2";
+  return <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-xs font-bold ${fond}`}>{ETATS[etat].nom}</span>;
 }
 
 export default function AdminSujets({ loaderData }: Route.ComponentProps) {
@@ -154,7 +154,7 @@ export default function AdminSujets({ loaderData }: Route.ComponentProps) {
                             {date.format(new Date(s.modifieLe))}
                           </span>
                         </span>
-                        <Statut publie={s.statut === "publie"} />
+                        <Statut s={s} />
                       </Link>
                     </li>
                   );
@@ -211,7 +211,7 @@ export default function AdminSujets({ loaderData }: Route.ComponentProps) {
                           <td className="px-4 py-3">{matiere?.nom ?? s.matiereId}</td>
                           <td className="px-4 py-3 text-muted">{s.aCorrige ? "Oui" : "—"}</td>
                           <td className="px-4 py-3">
-                            <Statut publie={s.statut === "publie"} />
+                            <Statut s={s} />
                           </td>
                           <td className="px-4 py-3 text-right whitespace-nowrap text-muted tabular-nums">
                             {date.format(new Date(s.modifieLe))}

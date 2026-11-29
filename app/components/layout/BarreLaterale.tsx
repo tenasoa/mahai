@@ -8,7 +8,7 @@ import { TuileMatiere } from "~/components/ui/Pictogramme";
 import { ITEMS } from "./BottomNav";
 import { debutExamen, EVENEMENT_RECENTS, lireRecents, type SujetRecent } from "~/lib/recents";
 
-export type UtilisateurCoquille = { nom: string; editeur: boolean } | null;
+export type UtilisateurCoquille = { nom: string; editeur: boolean; auteur: boolean } | null;
 export type MatiereCoquille = { id: string; nom: string; couleur: Couleur; icone: string | null };
 
 /**
@@ -50,8 +50,21 @@ export function BarreLaterale({
             {item.label}
           </NavLink>
         ))}
+        {utilisateur?.auteur ? (
+          <NavLink
+            to="/contribuer"
+            className={({ isActive }) =>
+              `${utilisateur.editeur ? "" : "mt-auto "}flex min-h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] ${
+                isActive ? "bg-soft font-bold text-ink" : "text-muted hover:text-ink"
+              }`
+            }
+          >
+            <Icon name="crayon" size={20} />
+            Mes sujets
+          </NavLink>
+        ) : null}
         {utilisateur?.editeur ? (
-          <Link to="/admin/sujets" className="mt-auto flex min-h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] text-muted hover:text-ink">
+          <Link to="/admin/sujets" className="flex min-h-14 w-16 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] text-muted hover:text-ink">
             <Icon name="admin" size={20} />
             Admin
           </Link>
@@ -87,6 +100,21 @@ export function BarreLaterale({
               </NavLink>
             </li>
           ))}
+          {utilisateur?.auteur ? (
+            <li>
+              <NavLink
+                to="/contribuer"
+                className={({ isActive }) =>
+                  `flex min-h-11 items-center gap-3 rounded-[14px] px-3.5 text-[15px] ${
+                    isActive ? "bg-soft font-bold text-ink" : "text-muted hover:text-ink"
+                  }`
+                }
+              >
+                <Icon name="crayon" size={20} />
+                Mes sujets
+              </NavLink>
+            </li>
+          ) : null}
           {utilisateur?.editeur ? (
             <li>
               <Link to="/admin/sujets" className="flex min-h-11 items-center gap-3 rounded-[14px] px-3.5 text-[15px] text-muted hover:text-ink">

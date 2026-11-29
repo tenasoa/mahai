@@ -3,12 +3,13 @@ import { env } from "cloudflare:workers";
 import type { Route } from "./+types/admin.medias";
 import { getDb } from "~/db/db.server";
 import { media } from "~/db/schema";
-import { requireEditeur } from "~/lib/auth/session.server";
+import { requireAuteur } from "~/lib/auth/session.server";
 import { TAILLE_MAX, typeImage, urlMedia } from "~/lib/medias/medias";
 
 /** Envoi d'une image de sujet dans R2 (appelé par l'éditeur, réponse JSON). */
 export async function action({ request }: Route.ActionArgs) {
-  const session = await requireEditeur(request);
+  // Admins, modérateurs et contributeurs (images de leurs sujets).
+  const session = await requireAuteur(request);
   const longueur = Number(request.headers.get("content-length") ?? 0);
   if (longueur > TAILLE_MAX + 64 * 1024) {
     return Response.json({ erreur: "Image trop lourde (5 Mo au maximum)." }, { status: 413 });

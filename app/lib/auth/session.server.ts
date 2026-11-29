@@ -1,6 +1,7 @@
 import { redirect } from "react-router";
 
 import { getAuth } from "./auth.server";
+import { estAuteur } from "~/lib/catalogue/contribution";
 
 export async function getSession(request: Request) {
   return getAuth().api.getSession({ headers: request.headers });
@@ -27,6 +28,20 @@ export async function requireEditeur(request: Request) {
   if (!EDITEURS.has(session.user.role ?? "")) {
     throw new Response("Page introuvable", { status: 404 });
   }
+  return session;
+}
+
+/** Session d'un compte qui écrit des sujets (/contribuer) ; les autres voient une page introuvable. */
+export async function requireAuteur(request: Request) {
+  const session = await requireSession(request);
+  if (!estAuteur(session.user.role)) throw new Response("Page introuvable", { status: 404 });
+  return session;
+}
+
+/** Session admin seulement (rôles des comptes). */
+export async function requireAdmin(request: Request) {
+  const session = await requireSession(request);
+  if (session.user.role !== "admin") throw new Response("Page introuvable", { status: 404 });
   return session;
 }
 

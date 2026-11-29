@@ -158,6 +158,8 @@ export type Couleur = (typeof COULEURS)[number];
 
 export const STATUTS_SUJET = ["brouillon", "publie"] as const;
 export const SOURCES_SUJET = ["officiel", "contributeur", "etablissement", "ia"] as const;
+export const MODERATIONS = ["soumis", "renvoye"] as const;
+export type Moderation = (typeof MODERATIONS)[number];
 
 const dansListe = (colonne: unknown, valeurs: readonly string[]) =>
   sql`${colonne} in (${sql.raw(valeurs.map((v) => `'${v}'`).join(", "))})`;
@@ -244,9 +246,20 @@ export const sujet = sqliteTable(
       .default(maintenant)
       .$onUpdate(() => new Date()),
     publieLe: integer("publie_le", { mode: "timestamp_ms" }),
+    /**
+     * Relecture d'un sujet de contributeur (le statut reste « brouillon » jusqu'à la
+     * publication) : « soumis » attend un modérateur, « renvoye » attend l'auteur avec la note.
+     * Pas de CHECK : l'ajouter recréerait la table, et la suppression en cascade viderait les
+     * séries et les corrections. Valeurs vérifiées par le code (`MODERATIONS`).
+     */
+    moderation: text("moderation", { enum: MODERATIONS }),
+    noteModeration: text("note_moderation"),
+    soumisLe: integer("soumis_le", { mode: "timestamp_ms" }),
   },
   (t) => [
     index("sujet_statut_matiere_idx").on(t.statut, t.matiereId),
+    index("sujet_auteur_id_idx").on(t.auteurId),
+    index("sujet_moderation_idx").on(t.moderation),
     index("sujet_statut_examen_annee_idx").on(t.statut, t.examenId, t.annee),
     check("sujet_statut_check", dansListe(t.statut, STATUTS_SUJET)),
     check("sujet_source_check", dansListe(t.source, SOURCES_SUJET)),
@@ -315,6 +328,19 @@ export const telechargement = sqliteTable(
     index("telechargement_cree_le_idx").on(t.creeLe),
   ],
 );
+
+/**
+ * Demande d'un élève pour proposer des sujets (profil). Un admin l'accepte (rôle contributeur)
+ * ou la refuse ; dans les deux cas la ligne est effacée.
+ */
+export const demandeContributeur = sqliteTable("demande_contributeur", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Ce que la personne enseigne, où : aide l'admin à décider. */
+  message: text("message").notNull(),
+  creeLe: integer("cree_le", { mode: "timestamp_ms" }).notNull().default(maintenant),
+});
 
 /* ---------- Correction de copie par l'IA ---------- */
 

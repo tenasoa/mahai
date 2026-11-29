@@ -12,6 +12,9 @@ export default [
     route("sujets/:slug", "routes/sujets.$slug.tsx"),
     route("corriger", "routes/corriger.tsx"),
     route("corriger/:id", "routes/corriger.$id.tsx"),
+    route("contribuer", "routes/contribuer.tsx"),
+    route("contribuer/nouveau", "routes/admin.sujet.tsx", { id: "contribuer-nouveau" }),
+    route("contribuer/:id", "routes/admin.sujet.tsx", { id: "contribuer-sujet" }),
     route("profil", "routes/profil.tsx"),
   ]),
   layout("routes/_auth.tsx", [
@@ -33,6 +36,8 @@ export default [
     route("listes", "routes/admin.listes.tsx"),
     route("images", "routes/admin.images.tsx"),
     route("telechargements", "routes/admin.telechargements.tsx"),
+    route("moderation", "routes/admin.moderation.tsx"),
+    route("contributeurs", "routes/admin.contributeurs.tsx"),
   ]),
   route("connexion/google", "routes/connexion.google.ts"),
   route("deconnexion", "routes/deconnexion.ts"),

@@ -6,11 +6,28 @@ import { Choix, Texte } from "~/components/admin/Champs";
 import { EditeurRiche } from "~/components/editeur/EditeurRiche";
 import { outilsActifs } from "~/lib/document/outils";
 import { RenduDocument } from "~/components/document/RenduDocument";
-import { Button } from "~/components/ui/Button";
+import { Button, ButtonLink } from "~/components/ui/Button";
 import { Icon } from "~/components/ui/Icon";
 import { FormError, FormSucces } from "~/components/ui/Field";
 import { getDb } from "~/db/db.server";
-import { requireEditeur } from "~/lib/auth/session.server";
+import { requireAuteur, requireEditeur } from "~/lib/auth/session.server";
+import { dateCourte } from "~/components/correction/Correction";
+import {
+  ETATS,
+  LONGUEUR_NOTE,
+  etatSujet,
+  modifiableParAuteur,
+  sourceAuteur,
+  texteBorne,
+  type EtatSujet,
+} from "~/lib/catalogue/contribution";
+import {
+  nomAuteur,
+  renvoyer,
+  retirerSoumission,
+  soumettre,
+  sujetDeAuteur,
+} from "~/lib/catalogue/contribution.server";
 import {
   changerStatut,
   chargerListes,
@@ -27,35 +44,99 @@ import { ecrireLocal, lireLocal } from "~/lib/clavier";
 export const handle = { large: true };
 
 /**
- * Création et modification d'un sujet. La même route sert à /admin/sujets/nouveau (sans id)
- * et /admin/sujets/:id.
+ * Création et modification d'un sujet. La même route sert à l'admin (/admin/sujets/nouveau,
+ * /admin/sujets/:id) et à l'espace contributeur (/contribuer/nouveau, /contribuer/:id) : le
+ * contributeur n'ouvre que ses sujets, ne publie pas mais soumet à la relecture.
  */
 
+type Mode = "admin" | "contributeur";
+const modeDe = (request: Request): Mode => (new URL(request.url).pathname.startsWith("/contribuer") ? "contributeur" : "admin");
+
 export function meta({ loaderData: data }: Route.MetaArgs) {
-  return [{ title: `${data?.sujet ? data.sujet.titre : "Nouveau sujet"} — Admin Mah.ai` }];
+  const espace = data?.mode === "contributeur" ? "Mes sujets" : "Admin";
+  return [{ title: `${data?.sujet ? data.sujet.titre : "Nouveau sujet"} — ${espace} Mah.ai` }, { name: "robots", content: "noindex" }];
 }
+
+const NOTICES = {
+  cree: "Sujet créé (brouillon).",
+  publie: "Sujet créé et publié.",
+  soumis: "Sujet enregistré et soumis à la relecture.",
+} as const;
 
 export async function loader({ request, params }: Route.LoaderArgs) {
-  await requireEditeur(request);
+  const mode = modeDe(request);
+  const session = mode === "contributeur" ? await requireAuteur(request) : await requireEditeur(request);
   const db = getDb();
   const listes = await chargerListes(db);
-  if (!params.id) return { listes, sujet: null, notice: undefined };
-  const sujet = await sujetPourEdition(db, params.id);
+  if (!params.id) return { listes, sujet: null, notice: undefined, mode, auteur: null };
+  const sujet =
+    mode === "contributeur" ? await sujetDeAuteur(db, params.id, session.user.id) : await sujetPourEdition(db, params.id);
   if (!sujet) throw new Response("Sujet introuvable", { status: 404 });
   const url = new URL(request.url);
-  const notice = url.searchParams.has("cree")
-    ? "Sujet créé (brouillon)."
-    : url.searchParams.has("publie")
-      ? "Sujet créé et publié."
-      : undefined;
-  return { listes, sujet, notice };
+  const cle = (Object.keys(NOTICES) as (keyof typeof NOTICES)[]).find((k) => url.searchParams.has(k));
+  const auteur = mode === "admin" && sujet.moderation ? ((await nomAuteur(db, sujet.auteurId))?.nom ?? null) : null;
+  return { listes, sujet, notice: cle ? NOTICES[cle] : undefined, mode, auteur };
 }
 
-export async function action({ request, params }: Route.ActionArgs) {
+type Reponse = { erreurs: Erreurs; message?: string; erreur?: string };
+
+/** Contributeur : enregistrer, soumettre, reprendre un sujet soumis, supprimer un brouillon. */
+async function actionContributeur({ request, params }: Route.ActionArgs) {
+  const session = await requireAuteur(request);
+  const db = getDb();
+  const f = await request.formData();
+  const intention = f.get("intention");
+  const existant = params.id ? await sujetDeAuteur(db, params.id, session.user.id) : null;
+  if (params.id && !existant) throw new Response("Sujet introuvable", { status: 404 });
+  const etat: EtatSujet = existant ? etatSujet(existant) : "brouillon";
+
+  if (existant && intention === "supprimer") {
+    if (etat === "publie") return data<Reponse>({ erreurs: {}, erreur: "Un sujet publié ne se supprime pas d'ici." }, { status: 409 });
+    await supprimerSujet(db, existant.id);
+    return redirect("/contribuer");
+  }
+  if (existant && intention === "reprendre") {
+    await retirerSoumission(db, existant.id);
+    return { erreurs: {}, message: "Sujet repris : modifie-le puis soumets-le de nouveau." } as Reponse;
+  }
+  if (!modifiableParAuteur(etat)) {
+    return data<Reponse>({ erreurs: {}, erreur: "Ce sujet n'est plus modifiable." }, { status: 409 });
+  }
+
+  const listes = await chargerListes(db);
+  const lu = lireFormulaireSujet(f, listes, new Date().getUTCFullYear());
+  if (!lu.ok) return data<Reponse>({ erreurs: lu.erreurs }, { status: 400 });
+  const donnees = { ...lu.donnees, source: sourceAuteur(session.user.role) };
+  const soumis = intention === "soumettre";
+  if (existant) {
+    await modifierSujet(db, existant.id, donnees, listes);
+    if (soumis) await soumettre(db, existant.id);
+    return { erreurs: {}, message: soumis ? NOTICES.soumis : "Modifications enregistrées." } as Reponse;
+  }
+  const { id } = await creerSujet(db, donnees, listes, session.user.id);
+  if (soumis) await soumettre(db, id);
+  return redirect(`/contribuer/${id}?${soumis ? "soumis" : "cree"}`);
+}
+
+export async function action(args: Route.ActionArgs) {
+  if (modeDe(args.request) === "contributeur") return actionContributeur(args);
+  const { request, params } = args;
   const session = await requireEditeur(request);
   const db = getDb();
   const f = await request.formData();
   const intention = f.get("intention");
+
+  if (params.id && intention === "renvoyer") {
+    const note = texteBorne(f.get("note"), LONGUEUR_NOTE);
+    if (!note) {
+      return data<Reponse>(
+        { erreurs: {}, erreur: `Explique à l'auteur ce qu'il doit changer (${LONGUEUR_NOTE.min} caractères au moins).` },
+        { status: 400 },
+      );
+    }
+    await renvoyer(db, params.id, note);
+    return { erreurs: {}, message: "Sujet renvoyé à son auteur avec ta note." } as Reponse;
+  }
 
   if (params.id && intention === "supprimer") {
     await supprimerSujet(db, params.id);
@@ -63,23 +144,21 @@ export async function action({ request, params }: Route.ActionArgs) {
   }
   if (params.id && intention === "depublier") {
     await changerStatut(db, params.id, false);
-    return { erreurs: {} as Erreurs, message: "Le sujet n'est plus visible dans le catalogue." };
+    return { erreurs: {}, message: "Le sujet n'est plus visible dans le catalogue." } as Reponse;
   }
 
   const listes = await chargerListes(db);
   const lu = lireFormulaireSujet(f, listes, new Date().getUTCFullYear());
-  if (!lu.ok) {
-    return data({ erreurs: lu.erreurs, message: undefined }, { status: 400 });
-  }
+  if (!lu.ok) return data<Reponse>({ erreurs: lu.erreurs }, { status: 400 });
 
   const publier = intention === "publier";
   if (params.id) {
     await modifierSujet(db, params.id, lu.donnees, listes);
     if (publier) await changerStatut(db, params.id, true);
     return {
-      erreurs: {} as Erreurs,
+      erreurs: {},
       message: publier ? "Sujet enregistré et publié." : "Modifications enregistrées.",
-    };
+    } as Reponse;
   }
   const { id } = await creerSujet(db, lu.donnees, listes, session.user.id);
   if (publier) await changerStatut(db, id, true);
@@ -87,7 +166,10 @@ export async function action({ request, params }: Route.ActionArgs) {
 }
 
 export default function AdminSujet({ loaderData, actionData }: Route.ComponentProps) {
-  const { listes, sujet } = loaderData;
+  const { listes, sujet, mode, auteur } = loaderData;
+  const contrib = mode === "contributeur";
+  const etat: EtatSujet = sujet ? etatSujet(sujet) : "brouillon";
+  const retour = contrib ? { to: "/contribuer", nom: "Mes sujets" } : { to: "/admin/sujets", nom: "Tous les sujets" };
   const erreurs: Erreurs = actionData?.erreurs ?? {};
   const navigation = useNavigation();
   const envoi = navigation.state === "submitting";
@@ -159,13 +241,18 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
     return () => window.removeEventListener("keydown", surTouche);
   }, []);
 
-  const statut = sujet ? (sujet.statut === "publie" ? "Publié" : "Brouillon") : "Nouveau, pas encore enregistré";
+  const statut = sujet ? ETATS[etat].nom : "Nouveau, pas encore enregistré";
+
+  // Contributeur : un sujet en relecture ou publié se lit, il ne se modifie plus.
+  if (contrib && sujet && !modifiableParAuteur(etat)) {
+    return <SujetVerrouille sujet={sujet} etat={etat} message={message} erreur={actionData?.erreur} envoi={envoi} />;
+  }
 
   return (
     <>
       <div className="flex flex-col gap-1 lg:hidden">
-        <Link to="/admin/sujets" className="text-sm text-muted underline underline-offset-4">
-          Tous les sujets
+        <Link to={retour.to} className="text-sm text-muted underline underline-offset-4">
+          {retour.nom}
         </Link>
         <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight">
           {sujet ? sujet.titre : "Nouveau sujet"}
@@ -179,6 +266,8 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
                   voir dans le catalogue
                 </Link>
               </>
+            ) : contrib ? (
+              `${ETATS[etat].nom} : ${ETATS[etat].aide}`
             ) : (
               "Brouillon : invisible dans le catalogue."
             )}
@@ -187,6 +276,8 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
       </div>
 
       <FormSucces message={message} />
+      <FormError message={actionData?.erreur} />
+      <Relecture contrib={contrib} etat={etat} sujet={sujet} auteur={auteur} envoi={envoi} />
       <FormError
         message={nbErreurs ? `Le sujet n'est pas enregistré : ${nbErreurs} champ${nbErreurs > 1 ? "s" : ""} à corriger.` : undefined}
       />
@@ -202,7 +293,7 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
       >
         {/* Ordinateur : barre collée en haut avec le titre, l'état et les actions. */}
         <div className="sticky top-0 z-10 -mx-2 hidden items-center gap-4 border-b border-line bg-surface px-2 py-3 lg:flex">
-          <Link to="/admin/sujets" aria-label="Tous les sujets" className="flex size-10 items-center justify-center rounded-full hover:bg-soft">
+          <Link to={retour.to} aria-label={retour.nom} className="flex size-10 items-center justify-center rounded-full hover:bg-soft">
             <Icon name="retour" size={20} />
           </Link>
           <div className="flex min-w-0 flex-col">
@@ -220,7 +311,11 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            {sujet?.statut === "publie" ? (
+            {contrib ? (
+              <Button type="submit" variant="secondary" name="intention" value="soumettre" disabled={envoi} className="min-h-11 text-sm">
+                Soumettre à la relecture
+              </Button>
+            ) : sujet?.statut === "publie" ? (
               <Button type="submit" variant="secondary" name="intention" value="depublier" formNoValidate disabled={envoi} className="min-h-11 text-sm">
                 Retirer du catalogue
               </Button>
@@ -420,6 +515,7 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
                 erreur={erreurs.coefficient}
               />
             ) : null}
+            {contrib ? null : (
             <Choix
               id="source"
               label="Source"
@@ -430,6 +526,7 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
                 { valeur: "contributeur", libelle: "Contributeur" },
               ]}
             />
+            )}
           </div>
           <Texte
             id="niveau"
@@ -506,7 +603,11 @@ export default function AdminSujet({ loaderData, actionData }: Route.ComponentPr
           <Button type="submit" name="intention" value="enregistrer" disabled={envoi}>
             {envoi ? "Enregistrement…" : "Enregistrer"}
           </Button>
-          {sujet?.statut === "publie" ? (
+          {contrib ? (
+            <Button type="submit" variant="secondary" name="intention" value="soumettre" disabled={envoi}>
+              Soumettre à la relecture
+            </Button>
+          ) : sujet?.statut === "publie" ? (
             <Button
               type="submit"
               variant="secondary"
@@ -659,5 +760,134 @@ function ApercuEleve({
         </div>
       </div>
     </section>
+  );
+}
+
+/** Bandeau de relecture : la note du modérateur pour l'auteur, ou la décision pour le modérateur. */
+function Relecture({
+  contrib,
+  etat,
+  sujet,
+  auteur,
+  envoi,
+}: {
+  contrib: boolean;
+  etat: EtatSujet;
+  sujet: { soumisLe: Date | null; noteModeration: string | null } | null;
+  auteur: string | null;
+  envoi: boolean;
+}) {
+  if (contrib) {
+    if (etat === "renvoye") {
+      return (
+        <section aria-label="Note du modérateur" className="flex flex-col gap-2 rounded-card bg-a-revoir p-4">
+          <p className="font-bold">À reprendre avant publication</p>
+          <p className="leading-relaxed whitespace-pre-line">{sujet?.noteModeration}</p>
+          <p className="text-sm text-ink-2">Corrige le sujet, puis soumets-le de nouveau.</p>
+        </section>
+      );
+    }
+    return <p className="text-sm text-muted">{ETATS.brouillon.aide} Un modérateur le relit avant toute publication.</p>;
+  }
+  if (etat === "renvoye") {
+    return (
+      <section aria-label="Relecture" className="flex flex-col gap-1 rounded-card border-2 border-line p-4 text-sm">
+        <p className="font-bold">Renvoyé à {auteur ?? "son auteur"}</p>
+        <p className="whitespace-pre-line text-ink-2">{sujet?.noteModeration}</p>
+      </section>
+    );
+  }
+  if (etat !== "soumis") return null;
+  return (
+    <section aria-labelledby="titre-relecture" className="flex flex-col gap-3 rounded-card bg-a-revoir p-4">
+      <h2 id="titre-relecture" className="font-bold">
+        Soumis par {auteur ?? "un contributeur"}
+        {sujet?.soumisLe ? ` le ${dateCourte(new Date(sujet.soumisLe))}` : ""}
+      </h2>
+      <p className="text-sm">
+        Relis-le, corrige au besoin, puis publie-le. S'il faut que l'auteur le reprenne, renvoie-le avec une note.
+      </p>
+      <details>
+        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm font-bold underline underline-offset-4">
+          Renvoyer à l'auteur
+        </summary>
+        <Form method="post" className="mt-2 flex flex-col gap-2">
+          <label htmlFor="note" className="text-sm font-medium">
+            Ce que l'auteur doit changer
+          </label>
+          <textarea
+            id="note"
+            name="note"
+            required
+            minLength={LONGUEUR_NOTE.min}
+            maxLength={LONGUEUR_NOTE.max}
+            rows={4}
+            className="rounded-[14px] border-2 border-control bg-surface p-3 text-base outline-none focus:border-ink"
+          />
+          <Button type="submit" variant="secondary" name="intention" value="renvoyer" disabled={envoi} className="self-start">
+            Renvoyer avec cette note
+          </Button>
+        </Form>
+      </details>
+    </section>
+  );
+}
+
+/** Contributeur : sujet en relecture ou publié, en lecture seule. */
+function SujetVerrouille({
+  sujet,
+  etat,
+  message,
+  erreur,
+  envoi,
+}: {
+  sujet: { titre: string; slug: string; enonce: Noeud; corrige: Noeud | null };
+  etat: EtatSujet;
+  message?: string;
+  erreur?: string;
+  envoi: boolean;
+}) {
+  return (
+    <div className="flex flex-col gap-5 lg:max-w-3xl">
+      <div className="flex flex-col gap-1">
+        <Link
+          to="/contribuer"
+          className="inline-flex min-h-11 items-center gap-1 self-start text-sm font-medium text-ink-2 no-underline hover:text-ink"
+        >
+          <Icon name="retour" size={16} />
+          Mes sujets
+        </Link>
+        <h1 className="text-[1.75rem] leading-tight font-extrabold tracking-tight lg:text-4xl">{sujet.titre}</h1>
+      </div>
+      <FormSucces message={message} />
+      <FormError message={erreur} />
+      <section className="flex flex-col items-start gap-3 rounded-card border-2 border-line p-5">
+        <p className="font-bold">{ETATS[etat].nom}</p>
+        <p className="text-sm text-ink-2">{ETATS[etat].aide}</p>
+        {etat === "soumis" ? (
+          <Form method="post">
+            <Button type="submit" name="intention" value="reprendre" disabled={envoi}>
+              Reprendre pour modifier
+            </Button>
+          </Form>
+        ) : (
+          <ButtonLink to={`/sujets/${sujet.slug}`}>Voir dans le catalogue</ButtonLink>
+        )}
+      </section>
+      <section aria-labelledby="titre-enonce" className="flex flex-col gap-3">
+        <h2 id="titre-enonce" className="text-lg font-bold">
+          Énoncé
+        </h2>
+        <RenduDocument doc={sujet.enonce} />
+      </section>
+      {sujet.corrige ? (
+        <details className="rounded-card border-2 border-line p-4">
+          <summary className="cursor-pointer font-bold">Corrigé</summary>
+          <div className="mt-3">
+            <RenduDocument doc={sujet.corrige} />
+          </div>
+        </details>
+      ) : null}
+    </div>
   );
 }

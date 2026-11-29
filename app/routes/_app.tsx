@@ -9,6 +9,7 @@ import { Logo } from "~/components/ui/Logo";
 import { getDb } from "~/db/db.server";
 import { getSession } from "~/lib/auth/session.server";
 import { chargerListes } from "~/lib/catalogue/catalogue.server";
+import { estAuteur } from "~/lib/catalogue/contribution";
 import { champSaisi } from "~/lib/clavier";
 
 /**
@@ -22,7 +23,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const [session, listes] = await Promise.all([getSession(request), chargerListes(getDb())]);
   const role = session?.user.role ?? "";
   return {
-    utilisateur: session ? { nom: session.user.name, editeur: role === "admin" || role === "moderateur" } : null,
+    utilisateur: session ? { nom: session.user.name, editeur: role === "admin" || role === "moderateur", auteur: estAuteur(role) } : null,
     matieres: listes.matieres.map(({ id, nom, couleur, icone }) => ({ id, nom, couleur, icone })),
   };
 }

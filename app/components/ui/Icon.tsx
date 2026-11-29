@@ -46,6 +46,7 @@ const PATHS = {
     </>
   ),
   envoi: <path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3" />,
+  crayon: <path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4" />,
 } as const;
 
 export type IconName = keyof typeof PATHS;

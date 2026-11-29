@@ -4,7 +4,7 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, like, ne, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "~/db/db.server";
-import { examen, matiere, serie, sujet, sujetSerie, type CategorieExamen, type Couleur } from "~/db/schema";
+import { examen, matiere, serie, sujet, sujetSerie, user, type CategorieExamen, type Couleur } from "~/db/schema";
 import { slugifier } from "~/lib/contenu/texte";
 import { texteRecherche, type DonneesSujet, type Listes } from "./formulaire";
 import type { Rubrique } from "./examens";
@@ -217,10 +217,18 @@ export async function sujetPublie(db: Db, slug: string) {
 
 /* ---------- Gestion (admin) ---------- */
 
+/**
+ * Sujets de la gestion. Les brouillons d'un contributeur restent privés tant qu'il ne les a pas
+ * soumis (ils n'apparaissent qu'ensuite, dans la relecture).
+ */
 export async function sujetsAdmin(db: Db) {
+  const auteursContributeurs = db.select({ id: user.id }).from(user).where(inArray(user.role, ["contributeur", "etablissement"]));
   return db
-    .select({ ...resume, statut: sujet.statut, modifieLe: sujet.modifieLe })
+    .select({ ...resume, statut: sujet.statut, moderation: sujet.moderation, modifieLe: sujet.modifieLe })
     .from(sujet)
+    .where(
+      sql`not (${sujet.statut} = 'brouillon' and ${sujet.moderation} is null and ${sujet.auteurId} in ${auteursContributeurs})`,
+    )
     .orderBy(desc(sujet.modifieLe))
     .limit(200);
 }
@@ -290,7 +298,14 @@ export async function changerStatut(db: Db, id: string, publie: boolean) {
     .update(sujet)
     .set(
       publie
-        ? { statut: "publie", publieLe: sql`coalesce(${sujet.publieLe}, cast(unixepoch('subsecond') * 1000 as integer))` }
+        ? {
+            statut: "publie",
+            publieLe: sql`coalesce(${sujet.publieLe}, cast(unixepoch('subsecond') * 1000 as integer))`,
+            // Publié : la relecture est finie.
+            moderation: null,
+            noteModeration: null,
+            soumisLe: null,
+          }
         : { statut: "brouillon" },
     )
     .where(eq(sujet.id, id));

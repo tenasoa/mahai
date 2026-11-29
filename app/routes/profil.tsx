@@ -9,6 +9,10 @@ import { Icon } from "~/components/ui/Icon";
 import { lireErreur } from "~/lib/auth/erreurs";
 import { appelerAuth, getSession, requireSession } from "~/lib/auth/session.server";
 import { emailActif } from "~/lib/email/email.server";
+import { getDb } from "~/db/db.server";
+import { LONGUEUR_DEMANDE, estAuteur, texteBorne } from "~/lib/catalogue/contribution";
+import { creerDemande, demandeDe } from "~/lib/catalogue/contribution.server";
+import { dateCourte } from "~/components/correction/Correction";
 import { lireRecents, EVENEMENT_RECENTS } from "~/lib/recents";
 import type { MiseEnPage } from "./_app";
 
@@ -31,12 +35,17 @@ export async function loader({ request }: Route.LoaderArgs) {
   if (!session) return { utilisateur: null, emailVerifie: false };
   const { name, email, role, emailVerified } = session.user;
   const params = new URL(request.url).searchParams;
+  const demande = role === "eleve" || !role ? await demandeDe(getDb(), session.user.id) : null;
   return {
     utilisateur: {
       name,
       email,
       role: LIBELLES_ROLE[role ?? "eleve"] ?? "Élève",
       editeur: role === "admin" || role === "moderateur",
+      auteur: estAuteur(role),
+      // Seul un élève peut demander à proposer des sujets.
+      peutDemander: role === "eleve" || !role,
+      demandeLe: demande?.creeLe ?? null,
       // On ne propose de confirmer l'email que si l'envoi est possible.
       aConfirmer: !emailVerified && emailActif(),
     },
@@ -46,17 +55,33 @@ export async function loader({ request }: Route.LoaderArgs) {
   };
 }
 
-/** Renvoie l'email de vérification. */
+type Reponse = { envoye: boolean; erreur?: string; demandeEnvoyee?: boolean; erreurDemande?: string };
+
+/** Renvoie l'email de vérification, ou envoie une demande pour proposer des sujets. */
 export async function action({ request }: Route.ActionArgs) {
   const session = await requireSession(request);
+  const f = await request.formData();
+  if (f.get("intention") === "contribuer") {
+    const role = session.user.role ?? "eleve";
+    if (role !== "eleve") return data<Reponse>({ envoye: false, erreurDemande: "Ton compte écrit déjà des sujets." }, { status: 400 });
+    const message = texteBorne(f.get("message"), LONGUEUR_DEMANDE);
+    if (!message) {
+      return data<Reponse>(
+        { envoye: false, erreurDemande: `Dis-nous en quelques mots ce que tu enseignes et où (${LONGUEUR_DEMANDE.min} caractères au moins).` },
+        { status: 400 },
+      );
+    }
+    await creerDemande(getDb(), session.user.id, message);
+    return { envoye: false, demandeEnvoyee: true } as Reponse;
+  }
   const reponse = await appelerAuth(request, "/send-verification-email", {
     email: session.user.email,
     callbackURL: "/profil?email=verifie",
   });
   if (!reponse.ok) {
-    return data({ envoye: false, erreur: await lireErreur(reponse) }, { status: reponse.status });
+    return data<Reponse>({ envoye: false, erreur: await lireErreur(reponse) }, { status: reponse.status });
   }
-  return { envoye: true, erreur: undefined };
+  return { envoye: true } as Reponse;
 }
 
 /** Initiales du nom (deux lettres au plus), pour la tuile du compte. */
@@ -269,7 +294,20 @@ export default function Profil({ loaderData, actionData }: Route.ComponentProps)
               <dd className="font-medium">{utilisateur.role}</dd>
             </div>
           </dl>
-          {/* Sur ordinateur, le lien est dans la barre latérale. */}
+          {/* Sur ordinateur, les liens sont dans la barre latérale. */}
+          {utilisateur.auteur ? (
+            <Link
+              to="/contribuer"
+              className="flex min-h-14 items-center gap-3 rounded-card border-2 border-line px-5 font-medium hover:border-control lg:hidden"
+            >
+              <Icon name="crayon" size={20} />
+              <span className="flex-1">Mes sujets</span>
+              <Icon name="suivant" size={20} />
+            </Link>
+          ) : null}
+          {utilisateur.peutDemander ? (
+            <ProposerDesSujets demandeLe={utilisateur.demandeLe} reponse={actionData} envoi={envoi} />
+          ) : null}
           {utilisateur.editeur ? (
             <Link
               to="/admin/sujets"
@@ -285,5 +323,57 @@ export default function Profil({ loaderData, actionData }: Route.ComponentProps)
         </div>
       </div>
     </div>
+  );
+}
+
+/** Un professeur demande à écrire des sujets ; un admin accepte depuis /admin/contributeurs. */
+function ProposerDesSujets({
+  demandeLe,
+  reponse,
+  envoi,
+}: {
+  demandeLe: Date | null;
+  reponse?: { demandeEnvoyee?: boolean; erreurDemande?: string };
+  envoi: boolean;
+}) {
+  if (demandeLe || reponse?.demandeEnvoyee) {
+    return (
+      <section className="flex flex-col gap-1.5 rounded-card border-2 border-line p-5 text-sm">
+        <p className="font-bold">Proposer des sujets</p>
+        <p className="text-ink-2">
+          Demande envoyée{demandeLe ? ` le ${dateCourte(new Date(demandeLe))}` : ""}. Un administrateur te répond : « Mes sujets »
+          apparaîtra dans ton menu une fois acceptée.
+        </p>
+      </section>
+    );
+  }
+  return (
+    <details open={Boolean(reponse?.erreurDemande)} className="group rounded-card border-2 border-line p-5 text-sm">
+      <summary className="cursor-pointer list-none font-bold [&::-webkit-details-marker]:hidden">
+        Tu es professeur ? Propose tes sujets
+        <span className="mt-1 block font-normal text-ink-2">
+          Écris tes sujets et corrigés sur Mah.ai ; ils sont relus avant publication.
+        </span>
+      </summary>
+      <Form method="post" className="mt-4 flex flex-col gap-2">
+        <label htmlFor="message-contributeur" className="font-medium">
+          Ce que tu enseignes, et où
+        </label>
+        <textarea
+          id="message-contributeur"
+          name="message"
+          required
+          minLength={LONGUEUR_DEMANDE.min}
+          maxLength={LONGUEUR_DEMANDE.max}
+          rows={4}
+          placeholder="Ex. Professeur de mathématiques en Terminale C au lycée…"
+          className="rounded-[14px] border-2 border-control bg-surface p-3 text-base outline-none focus:border-ink"
+        />
+        <FormError message={reponse?.erreurDemande} />
+        <Button type="submit" variant="secondary" name="intention" value="contribuer" disabled={envoi} className="self-start">
+          Envoyer ma demande
+        </Button>
+      </Form>
+    </details>
   );
 }

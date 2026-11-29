@@ -2,7 +2,9 @@ import { Link, NavLink, Outlet, useMatches } from "react-router";
 
 import type { Route } from "./+types/admin";
 import { Logo } from "~/components/ui/Logo";
+import { getDb } from "~/db/db.server";
 import { requireEditeur } from "~/lib/auth/session.server";
+import { nombreASoumettre } from "~/lib/catalogue/contribution.server";
 
 export function meta({}: Route.MetaArgs) {
   return [{ title: "Admin — Mah.ai" }, { name: "robots", content: "noindex" }];
@@ -10,7 +12,11 @@ export function meta({}: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const session = await requireEditeur(request);
-  return { nom: session.user.name };
+  return {
+    nom: session.user.name,
+    admin: session.user.role === "admin",
+    aRelire: await nombreASoumettre(getDb()),
+  };
 }
 
 const lien = ({ isActive }: { isActive: boolean }) =>
@@ -19,7 +25,8 @@ const lien = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 /** Espace de gestion du catalogue (admin et modérateurs). Plus large que l'application. */
-export default function Admin() {
+export default function Admin({ loaderData }: Route.ComponentProps) {
+  const { admin, aRelire } = loaderData;
   const matches = useMatches();
   // L'éditeur de sujet prend toute la largeur sur ordinateur (plan, éditeur, aperçu).
   const large = Boolean((matches[matches.length - 1]?.handle as { large?: boolean } | undefined)?.large);
@@ -35,6 +42,20 @@ export default function Admin() {
           <NavLink to="/admin/sujets" className={lien}>
             Sujets
           </NavLink>
+          <NavLink to="/admin/moderation" className={lien}>
+            Relecture
+            {aRelire ? (
+              <span className="ml-1.5 rounded-full bg-a-revoir px-2 text-xs text-ink tabular-nums">
+                {aRelire}
+                <span className="sr-only"> à relire</span>
+              </span>
+            ) : null}
+          </NavLink>
+          {admin ? (
+            <NavLink to="/admin/contributeurs" className={lien}>
+              Contributeurs
+            </NavLink>
+          ) : null}
           <NavLink to="/admin/listes" className={lien}>
             Listes
           </NavLink>
