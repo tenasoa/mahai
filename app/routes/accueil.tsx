@@ -2,7 +2,9 @@ import { Form, Link } from "react-router";
 
 import type { Route } from "./+types/accueil";
 import type { MiseEnPage } from "./_app";
+import { OptionsExamens } from "~/components/catalogue/OptionsExamens";
 import { TableSujets } from "~/components/catalogue/TableSujets";
+import { choixExamen } from "~/lib/catalogue/examens";
 import { ButtonLink } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Icon } from "~/components/ui/Icon";
@@ -93,11 +95,7 @@ export default function Accueil({ loaderData }: Route.ComponentProps) {
             <div className="flex flex-wrap gap-2">
               <select name="examen" defaultValue="" aria-label="Examen" className={selectRecherche}>
                 <option value="">Tous examens</option>
-                {listes.examens.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {e.nom}
-                  </option>
-                ))}
+                <OptionsExamens examens={listes.examens} />
               </select>
               <select name="matiere" defaultValue="" aria-label="Matière" className={selectRecherche}>
                 <option value="">Toutes matières</option>
@@ -126,23 +124,28 @@ export default function Accueil({ loaderData }: Route.ComponentProps) {
             Par examen
           </h2>
           <ul className="flex flex-col gap-2.5">
-            {listes.examens.map((e) => {
-              const n = chiffres.parExamen[e.id]?.sujets ?? 0;
-              const series = listes.series.filter((s) => s.examenId === e.id).map((s) => s.nom);
+            {choixExamen(listes.examens, {
+              examens: Object.fromEntries(Object.entries(chiffres.parExamen).map(([id, c]) => [id, c.sujets])),
+              libres: chiffres.libres,
+            }).map((c) => {
+              const series = listes.series.filter((s) => s.examenId === c.id).map((s) => s.nom);
+              const detail = series.length
+                ? `Séries ${series.join(", ")}`
+                : c.id === "libres"
+                  ? "Écrits par des professeurs sur Mah.ai"
+                  : null;
               return (
-                <li key={e.id}>
+                <li key={c.id}>
                   <Link
-                    to={`/sujets?examen=${e.id}`}
+                    to={`/sujets?examen=${c.id}`}
                     className="flex items-center gap-4 rounded-[14px] bg-soft p-3.5 hover:bg-line"
                   >
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="text-base font-bold">{e.nom}</span>
-                      {series.length ? (
-                        <span className="truncate text-[13px] text-muted">Séries {series.join(", ")}</span>
-                      ) : null}
+                      <span className="text-base font-bold">{c.nom}</span>
+                      {detail ? <span className="truncate text-[13px] text-muted">{detail}</span> : null}
                     </span>
                     <span className="shrink-0 text-sm text-ink-2 tabular-nums">
-                      {n ? pluriel(n, "sujet") : "Bientôt"}
+                      {c.n ? pluriel(c.n, "sujet") : "Bientôt"}
                     </span>
                   </Link>
                 </li>

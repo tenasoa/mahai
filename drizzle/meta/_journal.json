@@ -64,6 +64,13 @@
       "when": 1795888037209,
       "tag": "0008_cntemad_etablissement",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795972749236,
+      "tag": "0009_examen_categorie",
+      "breakpoints": true
     }
   ]
 }

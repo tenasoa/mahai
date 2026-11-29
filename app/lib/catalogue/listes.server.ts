@@ -6,7 +6,8 @@
 import { eq } from "drizzle-orm";
 
 import type { Db } from "~/db/db.server";
-import { COULEURS, examen, matiere, serie, type Couleur } from "~/db/schema";
+import { COULEURS, examen, matiere, serie, type CategorieExamen, type Couleur } from "~/db/schema";
+import { estRubrique } from "~/lib/catalogue/examens";
 import { slugifier } from "~/lib/contenu/texte";
 import { IDS_OUTILS } from "~/lib/document/outils";
 import { estPictogramme } from "~/lib/pictogrammes";
@@ -29,6 +30,9 @@ const couleur = (f: FormData): Couleur | null => {
   const c = texte(f, "couleur", 20);
   return (COULEURS as readonly string[]).includes(c) ? (c as Couleur) : null;
 };
+
+const categorie = (f: FormData): CategorieExamen =>
+  texte(f, "categorie", 20) === "etablissement" ? "etablissement" : "national";
 
 /** Outils cochés pour une matière ; tous cochés = `null` (la matière suit les nouveaux outils). */
 const outils = (f: FormData): string[] | null => {
@@ -55,7 +59,8 @@ export async function modifierListe(db: Db, f: FormData): Promise<ResultatListe>
     if (intention === "ajouter") {
       if (!nom) return { ok: false, erreur: "Donne un nom." };
       if (type === "examen") {
-        await db.insert(examen).values({ id: slugifier(nom), nom, ordre: ordre(f) });
+        if (estRubrique(slugifier(nom))) return { ok: false, erreur: "Ce nom est réservé à une rubrique du catalogue." };
+        await db.insert(examen).values({ id: slugifier(nom), nom, ordre: ordre(f), categorie: categorie(f) });
       } else if (type === "serie") {
         const examenId = texte(f, "examenId", 40);
         if (!examenId) return { ok: false, erreur: "Choisis l'examen de la série." };
@@ -77,7 +82,7 @@ export async function modifierListe(db: Db, f: FormData): Promise<ResultatListe>
     if (intention === "modifier") {
       if (!nom) return { ok: false, erreur: "Le nom ne peut pas être vide." };
       if (type === "examen") {
-        await db.update(examen).set({ nom, ordre: ordre(f) }).where(eq(examen.id, id));
+        await db.update(examen).set({ nom, ordre: ordre(f), categorie: categorie(f) }).where(eq(examen.id, id));
       } else if (type === "serie") {
         await db.update(serie).set({ nom, ordre: ordre(f) }).where(eq(serie.id, id));
       } else {

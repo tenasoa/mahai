@@ -6,6 +6,7 @@ import type { MiseEnPage } from "./_app";
 import type { Apercu } from "./api.apercu.$slug";
 import { champRecherche } from "~/components/catalogue/recherche";
 import { TableSujets, type ListesAffichage, type SujetResume } from "~/components/catalogue/TableSujets";
+import { OptionsExamens } from "~/components/catalogue/OptionsExamens";
 import { ToutesMatieres } from "~/components/catalogue/ToutesMatieres";
 import { ButtonLink } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
@@ -18,6 +19,7 @@ import {
   chercherSujets,
   compterFacettes,
 } from "~/lib/catalogue/catalogue.server";
+import { choixExamen, estRubrique, type Rubrique } from "~/lib/catalogue/examens";
 import { TRIS, type Tri } from "~/lib/catalogue/tri";
 import { duree } from "~/lib/catalogue/formulaire";
 import { motsRecherche } from "~/lib/contenu/texte";
@@ -44,6 +46,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const filtres = {
     mots: motsRecherche(p.get("q") ?? ""),
     examenId: garder(p.get("examen"), listes.examens),
+    rubrique: estRubrique(p.get("examen")) ? (p.get("examen") as Rubrique) : null,
     matiereId: garder(p.get("matiere"), listes.matieres),
     serieId: garder(p.get("serie"), listes.series),
     annee: Number.isInteger(annee) && annee > 1900 ? annee : null,
@@ -129,7 +132,7 @@ function useLienMatiere() {
 }
 
 function filtreActif(f: Donnees["filtres"]) {
-  return Boolean(f.mots.length || f.examenId || f.matiereId || f.serieId || f.annee || f.corrige);
+  return Boolean(f.mots.length || f.examenId || f.rubrique || f.matiereId || f.serieId || f.annee || f.corrige);
 }
 
 function Vide({ filtre }: { filtre: boolean }) {
@@ -188,13 +191,9 @@ function Telephone({ donnees }: { donnees: Donnees }) {
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <select name="examen" defaultValue={filtres.examenId ?? ""} aria-label="Examen" className={selectFiltre}>
+          <select name="examen" defaultValue={filtres.examenId ?? filtres.rubrique ?? ""} aria-label="Examen" className={selectFiltre}>
             <option value="">Tous examens</option>
-            {listes.examens.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.nom}
-              </option>
-            ))}
+            <OptionsExamens examens={listes.examens} />
           </select>
           {seriesExamen.length > 0 ? (
             <select name="serie" defaultValue={filtres.serieId ?? ""} aria-label="Série" className={selectFiltre}>
@@ -441,8 +440,8 @@ function Filtres({
     >
       {q ? <input type="hidden" name="q" value={q} /> : null}
 
-      <Groupe titre="Examen" nom="examen" valeur={filtres.examenId}
-        options={listes.examens.map((e) => ({ id: e.id, nom: e.nom, n: compteurs.examens[e.id] ?? 0 }))} />
+      <Groupe titre="Examen" nom="examen" valeur={filtres.examenId ?? filtres.rubrique}
+        options={choixExamen(listes.examens, compteurs)} />
 
       {series.length ? (
         <Groupe titre="Série" nom="serie" valeur={filtres.serieId}
@@ -581,7 +580,7 @@ function Groupe({
           >
             <input type="radio" name={nom} value={o.id} defaultChecked={coche} className="sr-only" />
             {"couleur" in o && o.couleur ? <TuileMatiere couleur={o.couleur} icone={o.icone} taille={22} /> : null}
-            <span className="min-w-0 flex-1 truncate">{o.nom}</span>
+            <span className="min-w-0 flex-1 py-1.5 leading-snug">{o.nom}</span>
             {o.n >= 0 ? <span className="text-xs text-muted tabular-nums">{o.n}</span> : null}
           </label>
         );

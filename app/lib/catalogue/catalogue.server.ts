@@ -4,18 +4,23 @@
 import { and, asc, count, desc, eq, inArray, isNotNull, like, ne, sql, type SQL } from "drizzle-orm";
 
 import type { Db } from "~/db/db.server";
-import { examen, matiere, serie, sujet, sujetSerie, type Couleur } from "~/db/schema";
+import { examen, matiere, serie, sujet, sujetSerie, type CategorieExamen, type Couleur } from "~/db/schema";
 import { slugifier } from "~/lib/contenu/texte";
 import { texteRecherche, type DonneesSujet, type Listes } from "./formulaire";
+import type { Rubrique } from "./examens";
 import type { Tri } from "./tri";
 
-export type ListesCompletes = Omit<Listes, "matieres"> & {
+export type ListesCompletes = Omit<Listes, "matieres" | "examens"> & {
+  examens: { id: string; nom: string; categorie: CategorieExamen }[];
   matieres: { id: string; nom: string; couleur: Couleur; outils: string[] | null; icone: string | null }[];
 };
 
 export async function chargerListes(db: Db): Promise<ListesCompletes> {
   const [examens, series, matieres] = await db.batch([
-    db.select({ id: examen.id, nom: examen.nom }).from(examen).orderBy(asc(examen.ordre), asc(examen.nom)),
+    db
+      .select({ id: examen.id, nom: examen.nom, categorie: examen.categorie })
+      .from(examen)
+      .orderBy(asc(examen.ordre), asc(examen.nom)),
     db
       .select({ id: serie.id, examenId: serie.examenId, nom: serie.nom })
       .from(serie)
@@ -36,6 +41,8 @@ export const PAR_PAGE = 20;
 export type Filtres = {
   mots: string[];
   examenId?: string | null;
+  /** Rubrique choisie à la place d'un examen (voir `RUBRIQUES`). */
+  rubrique?: Rubrique | null;
   matiereId?: string | null;
   serieId?: string | null;
   annee?: number | null;
@@ -65,6 +72,10 @@ function conditions(db: Db, f: Filtres, sauf?: Facette): SQL[] {
   // Les mots ne contiennent que [a-z0-9] (normaliser) : pas de caractère spécial pour LIKE.
   for (const mot of f.mots) c.push(like(sujet.recherche, `%${mot}%`));
   if (f.examenId && sauf !== "examenId") c.push(eq(sujet.examenId, f.examenId));
+  if (f.rubrique === "etablissements" && sauf !== "examenId") {
+    c.push(inArray(sujet.examenId, db.select({ id: examen.id }).from(examen).where(eq(examen.categorie, "etablissement"))));
+  }
+  if (f.rubrique === "libres" && sauf !== "examenId") c.push(eq(sujet.source, "contributeur"));
   if (f.matiereId && sauf !== "matiereId") c.push(eq(sujet.matiereId, f.matiereId));
   if (f.annee && sauf !== "annee") c.push(eq(sujet.annee, f.annee));
   if (f.corrige) c.push(isNotNull(sujet.corrige));
@@ -119,8 +130,9 @@ export type Compteurs = Record<string, number>;
  * est ignoré : on voit combien donnerait chaque choix). Plus le total de la recherche.
  */
 export async function compterFacettes(db: Db, f: Filtres) {
-  const [examens, matieres, annees, series, [total]] = await db.batch([
+  const [examens, [libres], matieres, annees, series, [total]] = await db.batch([
     db.select({ cle: sujet.examenId, n: count() }).from(sujet).where(and(...conditions(db, f, "examenId"))).groupBy(sujet.examenId),
+    db.select({ n: count() }).from(sujet).where(and(...conditions(db, f, "examenId"), eq(sujet.source, "contributeur"))),
     db.select({ cle: sujet.matiereId, n: count() }).from(sujet).where(and(...conditions(db, f, "matiereId"))).groupBy(sujet.matiereId),
     db.select({ cle: sujet.annee, n: count() }).from(sujet).where(and(...conditions(db, f, "annee"))).groupBy(sujet.annee),
     db
@@ -135,6 +147,7 @@ export async function compterFacettes(db: Db, f: Filtres) {
     Object.fromEntries(lignes.filter((l) => l.cle !== null).map((l) => [String(l.cle), l.n]));
   return {
     examens: enTable(examens),
+    libres: libres?.n ?? 0,
     matieres: enTable(matieres),
     annees: enTable(annees),
     series: enTable(series),
@@ -146,13 +159,14 @@ export async function compterFacettes(db: Db, f: Filtres) {
 export async function chiffresCatalogue(db: Db) {
   const publie = eq(sujet.statut, "publie");
   const corriges = sql<number>`sum(${sujet.corrige} is not null)`.mapWith(Number);
-  const [parExamen, parMatiere] = await db.batch([
+  const [parExamen, parMatiere, [libres]] = await db.batch([
     db.select({ cle: sujet.examenId, sujets: count(), corriges }).from(sujet).where(publie).groupBy(sujet.examenId),
     db.select({ cle: sujet.matiereId, sujets: count(), corriges }).from(sujet).where(publie).groupBy(sujet.matiereId),
+    db.select({ n: count() }).from(sujet).where(and(publie, eq(sujet.source, "contributeur"))),
   ]);
   const enTable = (lignes: { cle: string; sujets: number; corriges: number }[]) =>
     Object.fromEntries(lignes.map((l) => [l.cle, { sujets: l.sujets, corriges: l.corriges }]));
-  return { parExamen: enTable(parExamen), parMatiere: enTable(parMatiere) };
+  return { parExamen: enTable(parExamen), parMatiere: enTable(parMatiere), libres: libres?.n ?? 0 };
 }
 
 /** Derniers sujets publiés (accueil). */

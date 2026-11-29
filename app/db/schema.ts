@@ -162,11 +162,17 @@ export const SOURCES_SUJET = ["officiel", "contributeur", "etablissement", "ia"]
 const dansListe = (colonne: unknown, valeurs: readonly string[]) =>
   sql`${colonne} in (${sql.raw(valeurs.map((v) => `'${v}'`).join(", "))})`;
 
+/** National (CEPE, BEPC, BAC, concours) ou propre à un établissement (CNTEMAD…). */
+export const CATEGORIES_EXAMEN = ["national", "etablissement"] as const;
+export type CategorieExamen = (typeof CATEGORIES_EXAMEN)[number];
+
 /** Examens et concours (CEPE, BEPC, BAC…), liste gérée dans l'admin. */
 export const examen = sqliteTable("examen", {
   id: text("id").primaryKey(), // identifiant lisible, ex. « bac »
   nom: text("nom").notNull(),
   ordre: integer("ordre").notNull().default(0),
+  /** Pas de CHECK : l'ajouter recréerait la table, référencée par les sujets et les séries. */
+  categorie: text("categorie", { enum: CATEGORIES_EXAMEN }).notNull().default("national"),
 });
 
 /** Séries d'un examen (BAC série C…). */

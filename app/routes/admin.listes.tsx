@@ -3,7 +3,7 @@ import { data, Form, useNavigation } from "react-router";
 import type { Route } from "./+types/admin.listes";
 import { FormError, FormSucces } from "~/components/ui/Field";
 import { getDb } from "~/db/db.server";
-import { COULEURS, type Couleur } from "~/db/schema";
+import { COULEURS, type CategorieExamen, type Couleur } from "~/db/schema";
 import { requireEditeur } from "~/lib/auth/session.server";
 import { chargerListes } from "~/lib/catalogue/catalogue.server";
 import { modifierListe } from "~/lib/catalogue/listes.server";
@@ -98,6 +98,16 @@ function ChoixOutils({ profil }: { profil: string[] | null }) {
   );
 }
 
+/** Rubrique de l'examen sur l'accueil et dans les filtres du catalogue. */
+function SelectCategorie({ valeur, fond = "" }: { valeur?: CategorieExamen; fond?: string }) {
+  return (
+    <select name="categorie" defaultValue={valeur ?? "national"} aria-label="Catégorie" className={`${champ} ${fond}`}>
+      <option value="national">National</option>
+      <option value="etablissement">Établissement</option>
+    </select>
+  );
+}
+
 /** Une ligne modifiable : nom, ordre, (couleur), Enregistrer / Supprimer. */
 function Ligne({
   type,
@@ -105,6 +115,7 @@ function Ligne({
   nom,
   ordre,
   couleur,
+  categorie,
   icone = null,
   outils = null,
 }: {
@@ -113,6 +124,7 @@ function Ligne({
   nom: string;
   ordre: number;
   couleur?: Couleur;
+  categorie?: CategorieExamen;
   icone?: string | null;
   outils?: string[] | null;
 }) {
@@ -135,6 +147,7 @@ function Ligne({
           className={`${champ} w-16 px-2 text-center`}
         />
         {type === "matiere" ? <SelectCouleur valeur={couleur} /> : null}
+        {type === "examen" ? <SelectCategorie valeur={categorie} /> : null}
         <button type="submit" name="intention" value="modifier" className={`${petit} bg-soft hover:bg-line`}>
           Enregistrer
         </button>
@@ -173,6 +186,7 @@ function Ajout({ type, children }: { type: "examen" | "serie" | "matiere"; child
         className={`${champ} w-24 bg-surface text-center`}
       />
       {type === "matiere" ? <SelectCouleur /> : null}
+      {type === "examen" ? <SelectCategorie fond="bg-surface" /> : null}
       <button type="submit" name="intention" value="ajouter" className={`${petit} border-2 border-ink font-bold`}>
         Ajouter
       </button>
@@ -211,7 +225,7 @@ export default function AdminListes({ loaderData, actionData }: Route.ComponentP
             <h2 className="text-lg font-bold">Examens</h2>
             <ul className="divide-y-2 divide-line">
               {examens.map((e, i) => (
-                <Ligne key={e.id} type="examen" id={e.id} nom={e.nom} ordre={i + 1} />
+                <Ligne key={e.id} type="examen" id={e.id} nom={e.nom} ordre={i + 1} categorie={e.categorie} />
               ))}
             </ul>
             <Ajout type="examen" />

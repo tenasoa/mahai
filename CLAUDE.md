@@ -54,6 +54,12 @@ Toujours tester en préprod (migrations puis déploiement) avant la production.
 
 - Sujets : table `sujet` (énoncé et corrigé en **JSON TipTap**), séries et coefficients dans
   `sujet_serie`. Accès dans `app/lib/catalogue/` ; formulaire vérifié par `lireFormulaireSujet`.
+- Examens (`app/lib/catalogue/examens.ts`) : l'accueil et les filtres listent les examens
+  nationaux un par un, puis deux rubriques d'une seule entrée chacune (`choixExamen`,
+  `OptionsExamens`) : « Examens des établissements » (examens dont `examen.categorie` vaut
+  `etablissement`, réglée dans `/admin/listes`) et « Sujets libres » (sujets de source
+  `contributeur`). Elles passent dans le paramètre `examen` (`?examen=etablissements|libres`,
+  filtre `rubrique`) ; ces deux identifiants sont refusés comme nom d'examen.
 - Tout document reçu passe par `nettoyerDocument` (`app/lib/document/nettoyer.ts`, liste blanche de
   nœuds, marques et attributs) avant l'enregistrement. Ajouter un nœud = l'ajouter là, dans
   `RenduDocument` (lecture élève, sans TipTap) et dans l'éditeur (`app/components/editeur/`).
